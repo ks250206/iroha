@@ -1,0 +1,49 @@
+import iroha
+
+@test fn text_field_associates_label_description_and_error() {
+  let f = iroha.Field {
+    id: "guest", label: "Guest", action: "type-name", required: true,
+    hint: "Full name", error: "Enter a name", ..
+  }
+  let nodes = iroha.text_field(f, "", "Name").children
+  assert nodes[0].attrs.contains(("for", "guest"))
+  assert nodes[1].attrs.contains(("id", "guest"))
+  assert nodes[1].attrs.contains(("aria-describedby", "guest-hint guest-error"))
+  assert nodes[1].attrs.contains(("aria-invalid", "true"))
+  assert nodes[1].attrs.contains(("required", ""))
+  assert nodes[1].events == [("input", "type-name")]
+  assert nodes[2].attrs.contains(("id", "guest-hint"))
+  assert nodes[3].attrs.contains(("id", "guest-error"))
+  assert nodes[3].attrs.contains(("role", "alert"))
+}
+
+@test fn selection_and_checkbox_state() {
+  let f = iroha.Field { id: "room", label: "会議室", action: "select", disabled: true, .. }
+  let select = iroha.select(f, "a", [("a", "桜")])
+  assert select.children.len() == 2
+  assert select.children[1].attrs.contains(("value", "a"))
+  assert select.children[1].attrs.contains(("disabled", ""))
+  assert select.children[1].children[0].children[0].text == "桜"
+  let check = iroha.checkbox(iroha.Field { error: "Required", ..f }, true).children[0].children[0]
+  assert check.attrs.contains(("checked", ""))
+  assert check.attrs.contains(("aria-describedby", "room-error"))
+}
+
+@test fn button_defaults_and_busy_state() {
+  let plain = iroha.button(iroha.Button { label: "Open", action: "open", .. })
+  assert plain.attrs.contains(("type", "button"))
+  assert plain.events == [("click", "open")]
+  let busy = iroha.button(iroha.Button { label: "Sending", submit: true, busy: true, .. })
+  assert busy.attrs.contains(("type", "submit"))
+  assert busy.attrs.contains(("disabled", ""))
+  assert busy.attrs.contains(("aria-busy", "true"))
+}
+
+@test fn named_dialog() {
+  let d = iroha.Dialog { id: "edit", title: "Edit", open: true, close_label: "Close", close_action: "cancel", .. }
+  let node = iroha.dialog(d, [])
+  assert node.tag == "dialog"
+  assert node.attrs.contains(("aria-labelledby", "edit-title"))
+  assert node.children[0].children[0].attrs.contains(("id", "edit-title"))
+  assert node.events == [("cancel.prevent", "cancel")]
+}

@@ -1,0 +1,99 @@
+/* Place .iroha on a common ancestor and override these tokens to customize. */
+.iroha {
+  color-scheme: light;
+  --ir-font: system-ui, "Noto Sans JP", sans-serif;
+  --ir-size: 14px;
+  --ir-small: 12px;
+  --ir-heading: 22px;
+  --ir-weight: 600;
+  --ir-space-1: 6px;
+  --ir-space-2: 12px;
+  --ir-space-3: 18px;
+  --ir-space-4: 24px;
+  --ir-radius: 9px;
+  --ir-height: 44px;
+  --ir-bg: #f8f8fc;
+  --ir-panel: #fff;
+  --ir-text: #222339;
+  --ir-muted: #636479;
+  --ir-border: #c9cad9;
+  --ir-line: #e4e4ef;
+  --ir-subtle: #f2f2f9;
+  --ir-inactive: #e6e6f0;
+  --ir-inactive-text: #717286;
+  --ir-accent: #5643cd;
+  --ir-hover: #4333af;
+  --ir-on-accent: white;
+  --ir-error: #ba3447;
+  --ir-focus: #5134ec;
+  --ir-outline: 3px solid var(--ir-focus);
+  --ir-offset: 3px;
+  --ir-overlay: rgb(20 19 43 / 46%);
+  font: var(--ir-size)/1.55 var(--ir-font);
+  background: var(--ir-bg);
+  color: var(--ir-text);
+}
+.iroha[data-theme="dark"] {
+  color-scheme: dark;
+  --ir-bg: #151520;
+  --ir-panel: #20202e;
+  --ir-text: #f5f4ff;
+  --ir-muted: #babbd0;
+  --ir-border: #56566f;
+  --ir-line: #37374c;
+  --ir-subtle: #29293b;
+  --ir-inactive: #343448;
+  --ir-inactive-text: #aaaac3;
+  --ir-accent: #b3a6ff;
+  --ir-hover: #c8beff;
+  --ir-on-accent: #21174c;
+  --ir-error: #ff9ca7;
+  --ir-focus: #bbadff;
+  --ir-overlay: rgb(6 5 16 / 70%);
+}
+.iroha, .iroha *, .iroha *::before, .iroha *::after { box-sizing: border-box }
+.iroha :focus-visible { outline: var(--ir-outline); outline-offset: var(--ir-offset) }
+.ir-button, .ir-close, .ir-input { font: inherit; color: inherit; background: var(--ir-panel); border-radius: var(--ir-radius); border: 1px solid var(--ir-border); min-width: 0 }
+.ir-button, .ir-close {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--ir-space-1);
+  min-height: var(--ir-height); padding: var(--ir-space-1) var(--ir-space-3);
+  cursor: pointer; font-weight: var(--ir-weight);
+}
+.ir-button:where(:not(.ir-secondary)) { color: var(--ir-on-accent); background: var(--ir-accent); border-color: transparent }
+.ir-button:where(:not(.ir-secondary)):enabled:hover { background: var(--ir-hover) }
+.ir-secondary:enabled:hover, .ir-close:hover { background: var(--ir-subtle) }
+.ir-button:disabled { cursor: not-allowed; color: var(--ir-inactive-text); background: var(--ir-inactive); border-color: transparent }
+.ir-button[aria-busy="true"] { background: var(--ir-accent); color: var(--ir-on-accent); cursor: progress }
+.ir-button[aria-busy="true"]::before {
+  content: ""; width: 1.1em; height: 1.1em; border: 2px solid currentColor;
+  border-right-color: transparent; border-radius: 50%; animation: ir-spin .8s linear infinite;
+}
+@keyframes ir-spin { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) {
+  .ir-button[aria-busy="true"]::before { animation: none }
+}
+.ir-field { display: grid; gap: var(--ir-space-1); min-width: 0 }
+.ir-field label { font-weight: var(--ir-weight) }
+.ir-field .ir-required::after { content: " *" / ""; color: var(--ir-error) }
+.ir-field :disabled, .ir-field:has(:disabled) label, .ir-field:has(:disabled) p { color: var(--ir-inactive-text); cursor: not-allowed }
+.ir-input { width: 100%; height: var(--ir-height); padding-inline: var(--ir-space-2) }
+.ir-input:disabled { background: var(--ir-subtle); border-color: var(--ir-line); opacity: 1 }
+.ir-input::placeholder { color: var(--ir-muted) }
+.ir-input:focus { border-color: var(--ir-accent) }
+.ir-field [aria-invalid="true"] { border-color: var(--ir-error) }
+.ir-error, .ir-hint { margin: 0; font-size: var(--ir-small); color: var(--ir-muted) }
+.ir-error { color: var(--ir-error); font-weight: var(--ir-weight) }
+.ir-check { display: flex; gap: calc(var(--ir-space-1) * 1.5); align-items: center }
+.ir-check label { font-weight: 400; cursor: pointer }
+.ir-check input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--ir-accent); cursor: pointer }
+.ir-dialog {
+  background: var(--ir-panel); color: var(--ir-text); border: 1px solid var(--ir-line);
+  border-radius: calc(2 * var(--ir-radius)); width: min(440px, 92vw);
+  padding: var(--ir-space-4); max-height: 90dvh; overscroll-behavior: contain;
+}
+.ir-dialog::backdrop { background: var(--ir-overlay) }
+.ir-dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--ir-space-3) }
+.ir-dialog h2 { margin: 0; font-size: var(--ir-heading) }
+.ir-close { padding: 0; width: 36px; min-height: 36px; border: 0; color: var(--ir-muted) }
+.ir-close::before, .ir-close::after { position: absolute; content: ""; width: 18px; height: 2px; background: currentColor; transform: rotate(45deg) }
+.ir-close::after { transform: rotate(-45deg) }

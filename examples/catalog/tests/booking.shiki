@@ -1,0 +1,25 @@
+import catalog.{initial, issues, update}
+
+@test fn errors_use_kensa_paths() {
+  let m = initial()
+  let errors = issues(m.booking)
+  assert errors.len() == 2
+  assert errors[0].path == "/name" && errors[0].code == "min_length"
+  assert errors[1].path == "/room" && errors[1].code == "one_of"
+  assert issues(m.forms[0]).is_empty()
+}
+
+@test fn frozen_examples_and_cancelled_submission() {
+  let m = initial()
+  assert update(m, "name", "changed", "disabled").forms[1].name == m.forms[1].name
+  assert update(m, "name", "changed", "sending").forms[2].name == m.forms[2].name
+  let opened = update(m, "open", "", "")
+  let named = update(opened, "name", "朝会", "booking")
+  let filled = update(named, "room", "fuji", "booking")
+  let pending = update(filled, "submit", "", "booking")
+  assert pending.draft.busy
+  let cancelled = update(pending, "close", "", "")
+  assert !update(cancelled, "complete", "", "booking").booking.saved
+  let done = update(pending, "complete", "", "booking")
+  assert done.booking.saved && done.booking.name == "朝会" && !done.open
+}

@@ -1,0 +1,98 @@
+import miyabi.{Node, el, text}
+
+pub struct Button {
+  pub label: String,
+  pub action: String = "",
+  pub submit: Bool = false,
+  pub secondary: Bool = false,
+  pub disabled: Bool = false,
+  pub busy: Bool = false,
+}
+
+pub fn button(props: Button) -> Node {
+  let class_name = if props.secondary { "ir-button ir-secondary" } else { "ir-button" }
+  let kind = if props.submit { "submit" } else { "button" }
+  let mut node = el("button", [text(props.label)]).attr("type", kind).attr("class", class_name)
+  if props.disabled || props.busy { node = node.attr("disabled", "") }
+  if props.busy { node = node.attr("aria-busy", "true") }
+  if !props.action.is_empty() { node = node.on("click", props.action) }
+  node
+}
+
+/// IDs must be unique on the page. Reserve the -hint and -error suffixes.
+pub struct Field {
+  pub id: String,
+  pub label: String,
+  pub action: String,
+  pub hint: String = "",
+  pub error: String = "",
+  pub disabled: Bool = false,
+  pub required: Bool = false,
+}
+
+pub fn field_error(id: String, message: String) -> Node {
+  el("p", [text(message)]).attr("class", "ir-error").attr("id", id + "-error").attr("role", "alert")
+}
+
+fn wrap(f: Field, input: Node, check: Bool) -> Node {
+  let mut control = input.attr("id", f.id).attr("name", f.id)
+  let mut label = el("label", [text(f.label)]).attr("for", f.id)
+  if f.disabled { control = control.attr("disabled", "") }
+  if f.required {
+    control = control.attr("required", "")
+    label = label.attr("class", "ir-required")
+  }
+  let mut descriptions: Array[String] = []
+  let mut messages: Array[Node] = []
+  if !f.hint.is_empty() {
+    descriptions = descriptions.push(f.id + "-hint")
+    messages = messages.push(el("p", [text(f.hint)]).attr("id", f.id + "-hint").attr("class", "ir-hint"))
+  }
+  if !f.error.is_empty() {
+    descriptions = descriptions.push(f.id + "-error")
+    control = control.attr("aria-invalid", "true")
+    messages = messages.push(field_error(f.id, f.error))
+  }
+  if !descriptions.is_empty() { control = control.attr("aria-describedby", descriptions.join(" ")) }
+  let pair = if check {
+    [el("div", [control, label]).attr("class", "ir-check")]
+  } else {
+    [label, control]
+  }
+  el("div", pair.concat(messages)).attr("class", "ir-field")
+}
+
+pub fn text_field(f: Field, value: String, placeholder: String) -> Node {
+  let input = el("input", []).attr("type", "text").attr("class", "ir-input").attr("value", value).attr("placeholder", placeholder).on("input", f.action)
+  wrap(f, input, false)
+}
+
+pub fn select(f: Field, value: String, options: Array[(String, String)]) -> Node {
+  let mut items: Array[Node] = []
+  for (id, label) in options {
+    items = items.push(el("option", [text(label)]).attr("value", id))
+  }
+  let control = el("select", items).attr("class", "ir-input").attr("value", value).on("change", f.action)
+  wrap(f, control, false)
+}
+
+pub fn checkbox(f: Field, checked: Bool) -> Node {
+  let input = el("input", []).attr("type", "checkbox").attr("data-ir-checked", checked.to_string()).on("change", f.action)
+  wrap(f, if checked { input.attr("checked", "") } else { input }, true)
+}
+
+pub struct Dialog {
+  pub id: String,
+  pub title: String,
+  pub open: Bool,
+  pub close_label: String,
+  pub close_action: String,
+  pub initial_focus: String = "",
+}
+
+pub fn dialog(d: Dialog, children: Array[Node]) -> Node {
+  let title = el("h2", [text(d.title)]).attr("id", d.id + "-title")
+  let close = el("button", []).attr("class", "ir-close").attr("type", "button").attr("aria-label", d.close_label).on("click", d.close_action)
+  let head = el("div", [title, close]).attr("class", "ir-dialog-head")
+  el("dialog", [head].concat(children)).attr("id", d.id).attr("class", "ir-dialog").attr("aria-labelledby", d.id + "-title").attr("data-ir-open", d.open.to_string()).attr("data-ir-focus", d.initial_focus).on("cancel.prevent", d.close_action)
+}
