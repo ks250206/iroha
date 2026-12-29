@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "abiVersion": 4,
+  "packages": [
+    {
+      "name": "catalog",
+      "version": "0.1.0",
+      "source": "root",
+      "sha256": "6c3f2d3c0afc528eb95d320e4674e282586ac186eae1eb20b7c897f77bbe61d5",
+      "license": null,
+      "effects": [],
+      "dependencies": {
+        "iroha": 1,
+        "kensa": 3,
+        "miyabi": 2
+      }
+    },
+    {
+      "name": "iroha",
+      "version": "0.1.0",
+      "source": "path",
+      "sha256": "9934cc2f10d953b15f74e5de7c31d2f375abaa8b08b306f888dedc8cfb72f787",
+      "license": null,
+      "effects": [],
+      "dependencies": {
+        "miyabi": 2
+      }
+    },
+    {
+      "name": "miyabi",
+      "version": "0.1.0",
+      "source": "git",
+      "sha256": "635f20b923e71fe9b73f23aa1811cf42c57e80ae890135b6015ca74c13c043cb",
+      "git": "https://github.com/ks250206/miyabi.git",
+      "rev": "e4a5e8690e47b9c45ea59f9dd8476fc00e0391bb",
+      "license": null,
+      "effects": [],
+      "dependencies": {}
+    },
+    {
+      "name": "kensa",
+      "version": "0.1.0",
+      "source": "git",
+      "sha256": "5a387b3df564a121645f4576295dc3aae3080cbc07166b32f733a6c4c29fc508",
+      "git": "https://github.com/ks250206/kensa.git",
+      "rev": "d6fa99461943ae70239eafd8a14cd29f802cc012",
+      "license": null,
+      "effects": [],
+      "dependencies": {}
+    }
+  ]
+}

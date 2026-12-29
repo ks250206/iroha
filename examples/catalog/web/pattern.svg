@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240">
+  <defs>
+    <pattern id="stripes" patternUnits="userSpaceOnUse" width="12" height="12" patternTransform="rotate(45)">
+      <rect width="12" height="12" fill="#5541bc"/><rect width="4" height="12" fill="#9986ff"/>
+    </pattern>
+    <path id="petal" d="M0 0C-66-66 66-66 0 0Z"/>
+    <g id="flower"><use href="#petal"/><use href="#petal" transform="rotate(90)"/><use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(270)"/></g>
+  </defs>
+  <path fill="#af9bff" d="M0 120A120 120 0 0 1 120 0v120Z"/>
+  <circle cx="84" cy="84" r="22" fill="#fff7dd"/>
+  <path fill="#49339e" d="M120 0h120v120H120Z"/>
+  <use href="#flower" fill="#ffe6ab" transform="translate(180 60) rotate(45) scale(1.15)"/>
+  <circle cx="180" cy="60" r="11" fill="#ff8b75"/>
+  <path fill="#ff937d" d="M240 0h120v120H240z"/>
+  <path fill="#ffe1b3" d="M240 120A120 120 0 0 1 360 0v120Z"/>
+  <path fill="#ff775e" d="M240 120A120 120 0 0 1 360 0a120 120 0 0 1-120 120Z"/>
+  <path fill="#83d2bd" d="M360 0h120v120H360Z"/>
+  <path fill="#296f6a" d="M360 0h120v120A120 120 0 0 1 360 0Z"/>
+  <path fill="#b0ead3" d="M402 0h78v78A78 78 0 0 1 402 0Z"/>
+  <path fill="#528f87" d="M0 120h120v120A120 120 0 0 1 0 120Z"/>
+  <path fill="#8ed8bc" d="M0 120h120v120A120 120 0 0 0 0 120Z"/>
+  <path fill="#ffb84e" d="M120 120h120v120H120Z"/>
+  <circle cx="180" cy="180" r="44" fill="#fff1c6"/>
+  <path fill="#ff825b" d="M180 136a44 44 0 0 1 0 88Z"/>
+  <path fill="#b8abff" d="M240 120h120v120H240Z"/>
+  <path fill="url(#stripes)" d="M240 120h120a120 120 0 0 1-120 120Z"/>
+  <path fill="#5142b0" d="M360 120h120v120H360Z"/>
+  <use href="#flower" fill="#e4dbff" transform="translate(420 180) scale(1.1)"/>
+  <circle cx="420" cy="180" r="12" fill="#ffb755"/>
+</svg>

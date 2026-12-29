@@ -1,0 +1,189 @@
+import miyabi.{Node, el, text}
+import iroha
+import kensa
+import std.serde
+
+pub struct Form {
+  pub id: String,
+  pub name: String,
+  pub room: String,
+  pub reminder: Bool,
+  pub validated: Bool = false,
+  pub busy: Bool = false,
+  pub disabled: Bool = false,
+  pub saved: Bool = false,
+}
+
+pub struct Model {
+  pub english: Bool,
+  pub dark: Bool,
+  pub open: Bool,
+  pub booking: Form,
+  pub draft: Form,
+  pub forms: Array[Form],
+}
+
+pub fn initial() -> Model {
+  let empty = Form { id: "booking", name: "", room: "", reminder: false, .. }
+  Model {
+    english: false, dark: false, open: false, booking: empty, draft: empty,
+    forms: [
+      Form { id: "normal", name: "Design Review", room: "sakura", reminder: true, .. },
+      Form { id: "disabled", name: "Team Sync", room: "fuji", disabled: true, reminder: false, .. },
+      Form { id: "sending", name: "Planning", room: "kaede", busy: true, reminder: true, .. },
+      Form { id: "error", name: "A", room: "sakura", reminder: false, validated: true, .. },
+    ],
+  }
+}
+
+pub fn issues(f: Form) -> Array[kensa.Issue] {
+  let spec = kensa.Schema.Record([
+    kensa.field("name", kensa.Schema.Text([kensa.TextRule.MinLength(2)])),
+    kensa.field("room", kensa.Schema.Text([kensa.TextRule.OneOf(["sakura", "fuji", "kaede"])])),
+  ], [])
+  let data = serde.Object([("name", serde.Text(f.name.trim())), ("room", serde.Text(f.room))])
+  match kensa.validate(spec, data) {
+    Ok(_) => [],
+    Err(errors) => errors,
+  }
+}
+
+fn edit(f: Form, action: String, value: String) -> Form {
+  if f.disabled || f.id == "sending" {
+    return f
+  }
+  if action == "complete" && f.busy {
+    return Form { name: f.name.trim(), busy: false, saved: true, validated: false, ..f }
+  }
+  if f.busy {
+    return f
+  }
+  match action {
+    "name" => Form { name: value, saved: false, ..f },
+    "room" => Form { room: value, saved: false, ..f },
+    "reminder" => Form { reminder: value == "true", saved: false, ..f },
+    "submit" => Form { validated: true, busy: issues(f).is_empty(), ..f },
+    _ => f,
+  }
+}
+
+pub fn update(m: Model, action: String, value: String, key: String) -> Model {
+  if action == "language" {
+    return Model { english: value == "en", ..m }
+  }
+  if action == "theme" {
+    return Model { dark: !m.dark, ..m }
+  }
+  if action == "open" || action == "close" {
+    let draft = Form { saved: false, ..m.booking }
+    return Model { open: action == "open", draft, ..m }
+  }
+  if key == "booking" {
+    if !m.open {
+      return m
+    }
+    let draft = edit(m.draft, action, value)
+    if draft.saved {
+      return Model { open: false, booking: draft, draft, ..m }
+    }
+    return Model { draft, ..m }
+  }
+  let mut forms: Array[Form] = []
+  for f in m.forms {
+    forms = forms.push(if f.id == key { edit(f, action, value) } else { f })
+  }
+  Model { forms, ..m }
+}
+
+fn tr(en: Bool, ja: String, english: String) -> String {
+  if en { english } else { ja }
+}
+
+fn room_name(en: Bool, room: String) -> String {
+  match room {
+    "sakura" => tr(en, "桜の間", "Sakura"),
+    "fuji" => tr(en, "藤の間", "Fuji"),
+    "kaede" => tr(en, "楓の間", "Kaede"),
+    _ => tr(en, "選択してください", "Choose a room"),
+  }
+}
+
+fn form(f: Form, en: Bool, editing: Bool) -> Node {
+  let popup = f.id == "booking"
+  let locked = f.disabled || f.busy
+  let mut name_error = ""
+  let mut room_error = ""
+  if f.validated {
+    for issue in issues(f) {
+      if issue.path == "/name" { name_error = tr(en, "2文字以上で入力してください", "Enter at least 2 characters") }
+      if issue.path == "/room" { room_error = tr(en, "会議室を選択してください", "Select a room") }
+    }
+  }
+  let hint = if !popup && !name_error.is_empty() { "" } else { tr(en, "2文字以上", "2 or more characters") }
+  let name = iroha.Field { id: f.id + "-name", label: tr(en, "予約名", "Booking name"), action: "name", required: true, hint, error: name_error, disabled: locked, .. }
+  let room = iroha.Field { id: f.id + "-room", label: tr(en, "会議室", "Meeting room"), action: "room", required: true, error: room_error, disabled: locked, .. }
+  let reminder = iroha.Field { id: f.id + "-reminder", label: tr(en, "リマインダーを受け取る", "Send me a reminder"), action: "reminder", disabled: locked, .. }
+  let mut choices: Array[(String, String)] = []
+  for id in ["", "sakura", "fuji", "kaede"] { choices = choices.push((id, room_name(en, id))) }
+  let mut label = tr(en, "予約する", "Book room")
+  if editing { label = tr(en, "変更を保存", "Save changes") }
+  if f.busy { label = tr(en, "送信中…", "Submitting…") }
+  if f.saved { label = tr(en, "予約しました", "Booked") }
+  let submit = iroha.button(iroha.Button { label, submit: true, busy: f.busy, disabled: f.disabled || f.saved, .. })
+  let mut buttons = [submit]
+  if popup {
+    let cancel = iroha.button(iroha.Button { label: tr(en, "キャンセル", "Cancel"), action: "close", secondary: true, .. })
+    buttons = [cancel, submit]
+  }
+  el("form", [
+    iroha.text_field(name, f.name, tr(en, "例）定例ミーティング", "e.g. Weekly meeting")),
+    iroha.select(room, f.room, choices),
+    iroha.checkbox(reminder, f.reminder),
+    el("div", buttons).attr("class", "actions").attr("aria-live", "polite"),
+  ]).attr("novalidate", "").on("submit.prevent", "submit").keyed(f.id)
+}
+
+fn language(code: String, label: String, selected: Bool) -> Node {
+  el("button", [text(label)]).attr("type", "button").attr("lang", code).attr("value", code).attr("aria-pressed", selected.to_string()).on("click", "language")
+}
+
+fn navbar(m: Model) -> Node {
+  let brand = el("div", [el("span", []).attr("class", "mark"), text("Iroha")]).attr("class", "brand")
+  let languages = el("div", [language("ja", "日本語", !m.english), language("en", "EN", m.english)]).attr("class", "languages")
+  let theme = el("button", []).attr("type", "button").attr("class", "theme").attr("aria-pressed", m.dark.to_string()).attr("aria-label", tr(m.english, "ダークモード", "Dark mode")).on("click", "theme")
+  el("header", [el("div", [brand, languages, theme]).attr("class", "wrap bar")])
+}
+
+pub fn view(m: Model) -> Node {
+  let en = m.english
+  let lang = if en { "en" } else { "ja" }
+  let theme = if m.dark { "dark" } else { "light" }
+  let titles = if en { ["Default", "Disabled", "Submitting", "Error"] } else { ["通常", "無効", "送信中", "エラー"] }
+  let mut cards: Array[Node] = []
+  for i in 0..<m.forms.len() {
+    let f = m.forms[i]
+    let heading = el("h3", [text(titles[i])]).attr("class", "state " + f.id)
+    cards = cards.push(el("section", [heading, form(f, en, false)]).attr("class", "card").keyed(f.id))
+  }
+  let mut trigger = tr(en, "予約フォームを開く", "Open booking form")
+  if m.booking.saved { trigger = tr(en, "予約を編集", "Edit booking") }
+  let button = iroha.button(iroha.Button { label: trigger, action: "open", .. }).attr("id", "open").attr("aria-haspopup", "dialog")
+  let banner = el("div", [
+    el("h1", [text(tr(en, "フォームとダイアログ", "Forms & dialogs"))]),
+    el("p", [text(tr(en, "入力部品の状態を比較し、予約フォームで動作を試せます。", "Compare input states and try the booking form."))]),
+    button,
+  ]).attr("class", "banner")
+  let summary = if m.booking.saved {
+    tr(en, "保存しました　", "Saved · ") + m.booking.name + " / " + room_name(en, m.booking.room)
+  } else { "" }
+  let title = if m.booking.saved { tr(en, "予約を編集", "Edit booking") } else { tr(en, "新規予約", "New booking") }
+  let modal = iroha.Dialog { id: "reservation", title, open: m.open, close_label: tr(en, "閉じる", "Close"), close_action: "close", initial_focus: "booking-name" }
+  let body = el("main", [
+    banner,
+    el("div", [text(summary)]).attr("role", "status"),
+    el("h2", [text(tr(en, "入力状態の比較", "Form states"))]),
+    el("div", cards).attr("class", "cards"),
+    iroha.dialog(modal, [form(m.draft, en, m.booking.saved)]),
+  ]).attr("class", "wrap")
+  el("div", [navbar(m), body]).attr("class", "iroha").attr("lang", lang).attr("data-theme", theme)
+}

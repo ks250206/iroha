@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "abiVersion": 4,
+  "packages": [
+    {
+      "name": "iroha",
+      "version": "0.1.0",
+      "source": "root",
+      "sha256": "b89d0f26119d689fed40c8e9066e415887d56bf4b77efe4692d5c77a4b3cbe06",
+      "license": null,
+      "effects": [],
+      "dependencies": {
+        "miyabi": 1
+      }
+    },
+    {
+      "name": "miyabi",
+      "version": "0.1.0",
+      "source": "git",
+      "sha256": "635f20b923e71fe9b73f23aa1811cf42c57e80ae890135b6015ca74c13c043cb",
+      "git": "https://github.com/ks250206/miyabi.git",
+      "rev": "e4a5e8690e47b9c45ea59f9dd8476fc00e0391bb",
+      "license": null,
+      "effects": [],
+      "dependencies": {}
+    }
+  ]
+}

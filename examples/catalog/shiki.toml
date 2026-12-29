@@ -1,0 +1,9 @@
+[package]
+name = "catalog"
+version = "0.1.0"
+edition = "2026"
+
+[dependencies]
+iroha = { path = "../.." }
+miyabi = { git = "https://github.com/ks250206/miyabi.git", rev = "e4a5e8690e47b9c45ea59f9dd8476fc00e0391bb" }
+kensa = { git = "https://github.com/ks250206/kensa.git", rev = "d6fa99461943ae70239eafd8a14cd29f802cc012" }
