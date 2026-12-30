@@ -390,12 +390,12 @@ test("server HTML agrees with the mounted catalog", async t => {
       parsed.innerHTML = html;
       function snapshot(node) {
         if (node.nodeType === 3) return node.data;
-        // HTML shows a selected option by attribute and a textarea value by content,
-        // and it cannot express empty text nodes.
+        // HTML shows a selected option and a checked box by attribute, and a textarea
+        // value by content. It cannot express empty text nodes.
         const area = node.localName === "textarea";
         const attrs = Array.from(node.attributes, a => [a.name, a.value])
-          .filter(([name]) => name !== "selected" && !(area && name === "value"));
-        return [node.localName, attrs, node.value, area ? [] : Array.from(node.childNodes, snapshot).filter(child => child !== "")];
+          .filter(([name]) => name !== "selected" && name !== "checked" && !(area && name === "value"));
+        return [node.localName, attrs, node.value, node.checked, area ? [] : Array.from(node.childNodes, snapshot).filter(child => child !== "")];
       }
       const pair = [snapshot(parsed), snapshot(root)];
       destroy();
@@ -403,6 +403,63 @@ test("server HTML agrees with the mounted catalog", async t => {
     }, { model, html: html.value });
     assert.deepEqual(server, mounted);
   }
+});
+
+test("hydrate takes over the server HTML and keeps earlier input", async t => {
+  const { initial, server_view, update } = await import("../dist/catalog.mjs");
+  const start = initial();
+  const picked = update(update(start, "g:select", "b3", ""), "g:toast", "failed", "");
+  const page = await open(t);
+  const warnings = [];
+  page.on("console", message => message.type() === "warning" && warnings.push(message.text()));
+  let html;
+  await page.route("**/server.html", route => route.fulfill({
+    contentType: "text/html; charset=utf-8",
+    body: `<!doctype html><html lang="ja"><link rel="stylesheet" href="./iroha.css"><main id="app" class="iroha">${html}</main></html>`,
+  }));
+  async function takeOver(model, prepare) {
+    html = server_view(model).value;
+    await page.goto(new URL("server.html", page.url()).href);
+    await prepare?.();
+    return page.evaluate(async model => {
+      const { hydrate } = await import("./host/iroha.mjs");
+      const { signal, derived } = await import("./host/state.mjs");
+      const { update, view } = await import("./catalog.mjs");
+      const root = document.querySelector("#app");
+      const before = [...root.querySelectorAll("*")];
+      window.model = signal(model);
+      window.actions = [];
+      hydrate(root, derived([window.model], view), (action, value, key) => {
+        actions.push([action, value]);
+        window.model.set(update(window.model.get(), action, value, key));
+      });
+      const after = [...root.querySelectorAll("*")];
+      return before.length > 100 && before.length === after.length && before.every((node, i) => node === after[i]);
+    }, model);
+  }
+  assert.equal(await takeOver(picked), true);
+  assert.equal(await page.locator("input[data-ir-mixed]").evaluate(el => el.indeterminate), true);
+  assert.equal(await page.locator(".ir-toasts").evaluate(el => el.matches(":popover-open")), true);
+  await page.locator("#open").click();
+  assert.equal(await page.locator("dialog[open]").count(), 1);
+
+  const owner = page.locator("#g-owner");
+  const note = page.locator("#g-note");
+  assert.equal(await takeOver(start, async () => {
+    await note.fill("先に書いたメモ");
+    await owner.fill("a");
+  }), true);
+  await page.locator(".ir-combo .ir-panel:popover-open").waitFor();
+  assert.equal(await note.inputValue(), "先に書いたメモ");
+  assert.deepEqual(await page.evaluate(() => actions), [["g:note", "先に書いたメモ"]]);
+  // Without focus, a query left in the field is not a choice.
+  await takeOver(start, async () => {
+    await owner.fill("a");
+    await owner.blur();
+  });
+  await page.waitForFunction(() => document.querySelector("#g-owner").value === document.querySelector("#g-owner").getAttribute("value"));
+  assert.equal(await page.locator(".ir-combo .ir-panel:popover-open").count(), 0);
+  assert.deepEqual(warnings, []);
 });
 
 test("dialogs stay centered in a page that resets margins", async t => {
