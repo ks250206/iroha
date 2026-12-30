@@ -32,9 +32,9 @@ jobs:
           cache-dependency-path: docs/package-lock.json
       - run: npm ci
         working-directory: docs
-      - run: shiki fmt --check docs/demos && shiki lint docs/demos
       - run: npm run build
         working-directory: docs
+      - run: shiki fmt --check docs/demos && shiki lint docs/demos
       - run: npx playwright install --with-deps chromium --only-shell
         working-directory: docs
       - run: npm test
