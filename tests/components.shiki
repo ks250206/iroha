@@ -57,13 +57,80 @@ fn labels(page: Int, pages: Int) -> Array[String] {
     iroha.Column { id: "name", label: "Name", .. },
     iroha.Column { id: "count", label: "Count", numeric: true, sortable: true, sort: Sort.Descending },
   ]
-  let node = iroha.table(iroha.Table { caption: "Rows", columns, sort_action: "sort" }, [("r1", [miyabi.text("A"), miyabi.text("1")])])
+  let node = iroha.table(iroha.Table { caption: "Rows", columns, sort_action: "sort", .. }, [("r1", [miyabi.text("A"), miyabi.text("1")])])
   let table = node.children[0]
   let head = table.children[1].children[0].children[1]
   assert head.attrs.contains(("aria-sort", "descending"))
   assert head.children[0].events == [("click", "sort")]
   assert table.children[2].children[0].key == "r1"
   assert table.children[2].children[0].children[1].attrs == [("class", "ir-numeric")]
+}
+
+fn april(start: String, end: String) -> iroha.Calendar {
+  iroha.Calendar { id: "c", month: "2026-04", start, end, range: true, min: "2026-04-02", max: "2026-05-10", unavailable: ["2026-04-20"], action: "day", month_action: "month", labels: iroha.english_calendar(), .. }
+}
+
+@test fn calendar_places_days_and_limits_months() {
+  let node = iroha.calendar(april("2026-04-07", "2026-04-09"))
+  let weeks = node.children[1].children[1].children
+  assert weeks.len() == 6
+  // April 1, 2026 is a Wednesday.
+  assert weeks[0].children[2].children.is_empty()
+  let first = weeks[0].children[3].children[0]
+  assert first.children[0].text == "1" && first.attrs.contains(("aria-disabled", "true")) && first.events.is_empty()
+  let second = weeks[0].children[4].children[0]
+  assert second.attrs.contains(("value", "2026-04-02")) && second.events == [("click", "day")]
+  assert second.attrs.contains(("aria-label", "April 2, 2026"))
+  let chosen = weeks[1].children
+  assert chosen[1].attrs.contains(("aria-selected", "false"))
+  assert chosen[2].attrs.contains(("class", "ir-start"))
+  assert chosen[3].attrs.contains(("aria-selected", "true"))
+  assert chosen[4].attrs.contains(("class", "ir-end"))
+  let previous = node.children[0].children[0]
+  let next = node.children[0].children[2]
+  assert previous.attrs.contains(("disabled", ""))
+  assert next.attrs.contains(("value", "2026-05")) && !next.attrs.contains(("disabled", ""))
+  let leap = iroha.calendar(iroha.Calendar { month: "2028-02", max: "", ..april("", "") })
+  assert leap.children[1].children[1].children[4].children[2].children[0].attrs.contains(("value", "2028-02-29"))
+  let december = iroha.calendar(iroha.Calendar { month: "2026-12", max: "", ..april("", "") })
+  assert december.children[0].children[2].attrs.contains(("value", "2027-01"))
+  assert iroha.calendar(iroha.Calendar { month: "2026-13", ..april("", "") }).children[0].text == "2026-13"
+}
+
+@test fn range_selection() {
+  let none: Array[String] = []
+  assert iroha.pick_range("", "", "2026-04-05", none) == ("2026-04-05", "")
+  assert iroha.pick_range("2026-04-05", "", "2026-04-09", none) == ("2026-04-05", "2026-04-09")
+  assert iroha.pick_range("2026-04-05", "", "2026-04-01", none) == ("2026-04-01", "2026-04-05")
+  assert iroha.pick_range("2026-04-05", "", "2026-04-05", none) == ("2026-04-05", "2026-04-05")
+  assert iroha.pick_range("2026-04-05", "2026-04-09", "2026-04-20", none) == ("2026-04-20", "")
+  assert iroha.pick_range("2026-04-05", "", "2026-04-09", ["2026-04-07"]) == ("2026-04-09", "")
+  assert iroha.pick_range("2026-04-05", "2026-04-09", "", none) == ("", "")
+}
+
+@test fn toggling_values() {
+  assert iroha.toggle_value(["a"], "b") == ["a", "b"]
+  assert iroha.toggle_value(["a", "b"], "a") == ["b"]
+  assert iroha.toggle_all(["x", "a"], ["a", "b"]) == ["x", "a", "b"]
+  assert iroha.toggle_all(["x", "a", "b"], ["a", "b"]) == ["x"]
+}
+
+@test fn selected_rows() {
+  let columns = [iroha.Column { id: "name", label: "Name", .. }]
+  let t = iroha.Table { caption: "Rows", columns, id: "t", select_action: "pick", selected: ["r2"], select_label: "Select", select_all_label: "All", .. }
+  let table = iroha.table(t, [("r1", [miyabi.text("A")]), ("r2", [miyabi.text("B")])]).children[0]
+  assert table.children[1].children[0].children[0].children[0].attrs.contains(("data-ir-checked", "mixed"))
+  let row = table.children[2].children[1]
+  assert row.attrs == [("class", "ir-selected")]
+  assert row.children[0].children[0].attrs.contains(("aria-labelledby", "t-select-1 t-name-1"))
+  assert row.children[1].attrs.contains(("id", "t-name-1"))
+}
+
+@test fn group_error_marks_each_checkbox() {
+  let f = Field { id: "g", label: "G", action: "g", error: "Choose", required: true, .. }
+  let box = iroha.checkbox_group(f, ["a"], [("a", "A"), ("b", "B")]).children[1].children[0].children[0]
+  assert box.attrs.contains(("aria-invalid", "true")) && box.attrs.contains(("aria-describedby", "g-error"))
+  assert box.attrs.contains(("data-ir-value", "a")) && box.attrs.contains(("checked", ""))
 }
 
 @test fn alerts_interrupt_only_for_danger() {
@@ -101,7 +168,13 @@ fn labels(page: Int, pages: Int) -> Array[String] {
     iroha.progress("P", 1, 2),
     iroha.table(iroha.Table { caption: "T", columns: [], .. }, []),
     iroha.breadcrumb("B", [("/", "A"), ("", "B")]),
-    iroha.menu(iroha.Menu { id: "m", label: "M", action: "m", .. }, []),
+    iroha.menu(iroha.Menu { id: "m", label: "M", action: "m", .. }, [iroha.MenuItem { value: "a", label: "A", separated: true, .. }]),
+    iroha.checkbox_group(f, ["a"], [("a", "A")]),
+    iroha.multi_combobox(f, ["a"], [("a", "A")], "", "", "Remove"),
+    iroha.file_field(f, iroha.FileInput { prompt: "Drop", accept: ".csv", multiple: true, files: [iroha.Attachment { id: "1", name: "a", note: "1 KB" }], remove_action: "x", .. }),
+    iroha.date_picker(f, april("2026-04-07", ""), "Any"),
+    iroha.popover(iroha.Popover { id: "p", label: "P", .. }, [iroha.closes_popover("p", iroha.button(iroha.Button { label: "X", .. }))]),
+    iroha.confirm(iroha.Confirm { id: "c", title: "T", message: "M", open: true, confirm_label: "Y", confirm_action: "y", cancel_label: "N", cancel_action: "n", .. }),
   ]
   for node in nodes {
     assert miyabi.render_html(node).is_ok()

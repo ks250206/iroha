@@ -26,8 +26,8 @@ function dispatch(action, value, key, event) {
     const form = event.currentTarget;
     queueMicrotask(() => focusInvalid(form));
   }
-  // The row and its menu button are gone, so move focus to what remains.
-  if (action === "g:row" && value.startsWith("cancel:")) {
+  // The rows and their buttons are gone, so move focus to what remains.
+  if (action === "g:remove") {
     queueMicrotask(() => document.querySelector("#g-table, .ir-empty button")?.focus());
   }
   if (action === "language") document.documentElement.lang = value;

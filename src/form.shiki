@@ -41,7 +41,8 @@ pub fn field_error(id: String, message: String) -> Node {
   el("p", [text(message)]).attr("class", "ir-error").attr("id", id + "-error").attr("role", "alert")
 }
 
-fn label_for(f: Field) -> Node {
+// Shared with the calendar module. lib.shiki does not export these helpers.
+pub fn label_for(f: Field) -> Node {
   let label = el("label", [text(f.label)]).attr("for", f.id)
   if f.required { label.attr("class", "ir-required") } else { label }
 }
@@ -63,7 +64,7 @@ fn describe(f: Field, node: Node) -> Node {
   if f.error.is_empty() { described } else { described.attr("aria-invalid", "true") }
 }
 
-fn control(f: Field, input: Node) -> Node {
+pub fn decorate(f: Field, input: Node) -> Node {
   let mut node = input.attr("id", f.id).attr("name", f.id)
   if f.disabled { node = node.attr("disabled", "") }
   if f.required { node = node.attr("required", "") }
@@ -71,13 +72,13 @@ fn control(f: Field, input: Node) -> Node {
   describe(f, node)
 }
 
-fn field(f: Field, children: Array[Node]) -> Node {
+pub fn field(f: Field, children: Array[Node]) -> Node {
   el("div", children.concat(messages(f))).attr("class", "ir-field")
 }
 
 fn textbox(f: Field, kind: String, value: String, placeholder: String) -> Node {
   let input = el("input", []).attr("type", kind).attr("class", "ir-input").attr("value", value).attr("placeholder", placeholder).on("input", f.action)
-  control(f, input)
+  decorate(f, input)
 }
 
 pub fn text_field(f: Field, value: String, placeholder: String) -> Node {
@@ -102,7 +103,7 @@ pub fn input_field(f: Field, kind: InputKind, value: String, placeholder: String
 
 pub fn text_area(f: Field, value: String, placeholder: String, rows: Int) -> Node {
   let input = el("textarea", []).attr("class", "ir-input ir-textarea").attr("rows", rows.to_string()).attr("value", value).attr("placeholder", placeholder).on("input", f.action)
-  field(f, [label_for(f), control(f, input)])
+  field(f, [label_for(f), decorate(f, input)])
 }
 
 pub struct Bounds {
@@ -131,7 +132,7 @@ pub fn slider(f: Field, value: Int, b: Bounds) -> Node {
   let input = bounded(el("input", []).attr("type", "range").attr("class", "ir-slider"), b).attr("value", value.to_string()).attr("aria-valuetext", shown).on("input", f.action)
   let head = el("div", [label_for(f), el("span", [text(shown)]).attr("class", "ir-value").attr("aria-hidden", "true")]).attr("class", "ir-slider-head")
   // Range inputs always have a value, so required does not apply to them.
-  field(f, [head, control(Field { required: false, ..f }, input)])
+  field(f, [head, decorate(Field { required: false, ..f }, input)])
 }
 
 pub fn select(f: Field, value: String, options: Array[(String, String)]) -> Node {
@@ -140,7 +141,7 @@ pub fn select(f: Field, value: String, options: Array[(String, String)]) -> Node
     items = items.push(el("option", [text(label)]).attr("value", id))
   }
   let input = el("select", items).attr("class", "ir-input").attr("value", value).on("change", f.action)
-  field(f, [label_for(f), control(f, input)])
+  field(f, [label_for(f), decorate(f, input)])
 }
 
 fn checked_input(kind: String, checked: Bool) -> Node {
@@ -149,13 +150,13 @@ fn checked_input(kind: String, checked: Bool) -> Node {
 }
 
 pub fn checkbox(f: Field, checked: Bool) -> Node {
-  let input = control(f, checked_input("checkbox", checked).on("change", f.action))
+  let input = decorate(f, checked_input("checkbox", checked).on("change", f.action))
   field(f, [el("div", [input, label_for(f)]).attr("class", "ir-check")])
 }
 
 /// For a setting that applies immediately. Reports the same values as checkbox.
 pub fn switch(f: Field, checked: Bool) -> Node {
-  let input = control(f, checked_input("checkbox", checked).attr("role", "switch").attr("class", "ir-switch").on("change", f.action))
+  let input = decorate(f, checked_input("checkbox", checked).attr("role", "switch").attr("class", "ir-switch").on("change", f.action))
   field(f, [el("div", [input, label_for(f)]).attr("class", "ir-check")])
 }
 
@@ -185,20 +186,114 @@ pub fn segmented(f: Field, value: String, options: Array[(String, String)]) -> N
   choices(f, value, options, "ir-segments")
 }
 
+fn option_list(f: Field, selected: Array[String], options: Array[(String, String)], many: Bool, empty: String) -> Node {
+  let mut items: Array[Node] = []
+  for (i, (id, label)) in options.iter().enumerate() {
+    items = items.push(el("button", [text(label)]).attr("type", "button").attr("role", "option").attr("tabindex", "-1").attr("id", f.id + "-option-" + i.to_string()).attr("value", id).attr("aria-selected", selected.contains(id).to_string()).on("click", f.action))
+  }
+  let list = el("div", items).attr("role", "listbox").attr("id", f.id + "-list").attr("aria-label", f.label)
+  let options_node = if many { list.attr("aria-multiselectable", "true") } else { list }
+  let none = el("p", [text(empty)]).attr("class", "ir-none").attr("role", "status").attr("hidden", "")
+  el("div", [options_node, none]).attr("class", "ir-panel").attr("popover", "manual")
+}
+
+fn combo_input(f: Field, value: String, placeholder: String) -> Node {
+  let base = el("input", []).attr("type", "text").attr("class", "ir-input").attr("role", "combobox").attr("aria-autocomplete", "list").attr("aria-expanded", "false").attr("aria-controls", f.id + "-list").attr("value", value).attr("placeholder", placeholder)
+  decorate(Field { autocomplete: "off", ..f }, base)
+}
+
 /// A select with text filtering. The host keeps the query and the list state,
 /// and the application receives a value only when an option is chosen.
 pub fn combobox(f: Field, value: String, options: Array[(String, String)], placeholder: String, empty: String) -> Node {
-  let list = f.id + "-list"
-  let mut items: Array[Node] = []
   let mut current = ""
-  for (i, (id, label)) in options.iter().enumerate() {
+  for (id, label) in options {
     if id == value { current = label }
-    items = items.push(el("button", [text(label)]).attr("type", "button").attr("role", "option").attr("tabindex", "-1").attr("id", f.id + "-option-" + i.to_string()).attr("value", id).attr("aria-selected", (id == value).to_string()).on("click", f.action))
   }
-  let base = el("input", []).attr("type", "text").attr("class", "ir-input").attr("role", "combobox").attr("aria-autocomplete", "list").attr("aria-expanded", "false").attr("aria-controls", list).attr("value", current).attr("placeholder", placeholder)
-  let input = control(Field { autocomplete: "off", ..f }, base)
-  let options_node = el("div", items).attr("role", "listbox").attr("id", list).attr("aria-label", f.label)
-  let none = el("p", [text(empty)]).attr("class", "ir-none").attr("role", "status").attr("hidden", "")
-  let panel = el("div", [options_node, none]).attr("class", "ir-panel").attr("popover", "manual")
-  field(f, [label_for(f), el("div", [input, panel]).attr("class", "ir-combo")])
+  let panel = option_list(f, [value], options, false, empty)
+  field(f, [label_for(f), el("div", [combo_input(f, current, placeholder), panel]).attr("class", "ir-combo")])
+}
+
+/// A combobox for several values, shown as removable tags. Both an option and a
+/// remove button report the value to toggle. Pass it to toggle_value.
+pub fn multi_combobox(f: Field, values: Array[String], options: Array[(String, String)], placeholder: String, empty: String, remove_label: String) -> Node {
+  let mut tags: Array[Node] = []
+  for (id, label) in options {
+    if !values.contains(id) { continue }
+    let base = el("button", []).attr("type", "button").attr("class", "ir-close").attr("aria-label", remove_label + " " + label).attr("value", id).on("click", f.action)
+    let remove = if f.disabled { base.attr("disabled", "") } else { base }
+    tags = tags.push(el("li", [el("span", [text(label)]), remove]))
+  }
+  // The text is only a query, so the required attribute would reject a valid choice.
+  let base = combo_input(Field { required: false, ..f }, "", placeholder)
+  let input = if f.required { base.attr("aria-required", "true") } else { base }
+  let panel = option_list(f, values, options, true, empty)
+  let list = el("ul", tags).attr("class", "ir-tags").attr("aria-label", f.label).attr("aria-live", "polite")
+  field(f, [label_for(f), el("div", [input, panel]).attr("class", "ir-combo ir-many"), list])
+}
+
+/// Add the value, or remove it if it is already there.
+pub fn toggle_value(values: Array[String], value: String) -> Array[String] {
+  if values.contains(value) { values.iter().filter(fn(v: String) { v != value }).collect() } else { values.push(value) }
+}
+
+/// Remove all the keys if every one of them is selected, or select the rest otherwise.
+pub fn toggle_all(values: Array[String], keys: Array[String]) -> Array[String] {
+  let missing: Array[String] = keys.iter().filter(fn(k: String) { !values.contains(k) }).collect()
+  if missing.is_empty() { values.iter().filter(fn(v: String) { !keys.contains(v) }).collect() } else { values.concat(missing) }
+}
+
+/// Reports the value of the changed checkbox. Pass it to toggle_value.
+pub fn checkbox_group(f: Field, values: Array[String], options: Array[(String, String)]) -> Node {
+  let mut items: Array[Node] = []
+  for (i, (id, label)) in options.iter().enumerate() {
+    let input_id = f.id + "-" + i.to_string()
+    let mut input = checked_input("checkbox", values.contains(id)).attr("id", input_id).attr("name", f.id).attr("data-ir-value", id).on("change", f.action)
+    if f.disabled { input = input.attr("disabled", "") }
+    // A group cannot be invalid itself, so mark its checkboxes.
+    if !f.error.is_empty() { input = input.attr("aria-invalid", "true").attr("aria-describedby", f.id + "-error") }
+    items = items.push(el("div", [input, el("label", [text(label)]).attr("for", input_id)]).attr("class", "ir-check"))
+  }
+  let title = el("legend", [text(f.label)])
+  let legend = if f.required { title.attr("class", "ir-required") } else { title }
+  let children = [legend, el("div", items).attr("class", "ir-radios")].concat(messages(f))
+  let group = el("fieldset", children).attr("id", f.id).attr("class", "ir-field")
+  if f.hint.is_empty() { group } else { group.attr("aria-describedby", f.id + "-hint") }
+}
+
+pub struct Attachment {
+  pub id: String,
+  pub name: String,
+  pub note: String = "",
+}
+
+pub struct FileInput {
+  /// Tells people that they can choose or drop files.
+  pub prompt: String,
+  /// The accept attribute, such as ".csv,image/*". Check the files in the application too.
+  pub accept: String = "",
+  pub multiple: Bool = false,
+  pub files: Array[Attachment] = [],
+  /// Receives Attachment.id.
+  pub remove_action: String = "",
+  pub remove_label: String = "",
+}
+
+/// Choosing or dropping files reports their names, one per line. Read the files
+/// themselves from event.currentTarget.files in the host callback.
+pub fn file_field(f: Field, options: FileInput) -> Node {
+  // The host applies accept and multiple, which miyabi does not output as HTML.
+  let input = decorate(Field { required: false, ..f }, el("input", []).attr("type", "file").attr("data-ir-accept", options.accept).attr("data-ir-multiple", options.multiple.to_string()).on("change", f.action))
+  let zone = el("div", [input, el("span", [text(options.prompt)]).attr("aria-hidden", "true")]).attr("class", "ir-drop")
+  let mut files: Array[Node] = []
+  for file in options.files {
+    let mut parts = [el("span", [text(file.name)]).attr("class", "ir-file-name")]
+    if !file.note.is_empty() { parts = parts.push(el("span", [text(file.note)]).attr("class", "ir-hint")) }
+    if !options.remove_action.is_empty() {
+      let base = el("button", []).attr("type", "button").attr("class", "ir-close").attr("aria-label", options.remove_label + " " + file.name).attr("value", file.id).on("click", options.remove_action)
+      parts = parts.push(if f.disabled { base.attr("disabled", "") } else { base })
+    }
+    files = files.push(el("li", parts))
+  }
+  let list = el("ul", files).attr("class", "ir-files").attr("aria-label", f.label).attr("aria-live", "polite")
+  field(f, [label_for(f), zone, list])
 }

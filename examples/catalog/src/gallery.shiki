@@ -15,7 +15,11 @@ pub struct Booking {
 
 pub struct Gallery {
   pub owner: String = "",
-  pub date: String = "2026-04-08",
+  pub date: String = "",
+  pub month: String = "2026-04",
+  pub guests: Array[String] = ["mina", "ren"],
+  pub equipment: Array[String] = ["display"],
+  pub files: Array[(String, String)] = [],
   pub email: String = "",
   pub note: String = "",
   pub layout: String = "",
@@ -25,6 +29,12 @@ pub struct Gallery {
   pub remind: Bool = true,
   pub checked: Bool = false,
   pub bookings: Array[Booking],
+  pub period: (String, String) = ("", ""),
+  pub period_month: String = "2026-04",
+  pub statuses: Array[String] = [],
+  pub selected: Array[String] = [],
+  pub removing: Array[String] = [],
+  pub remove_open: Bool = false,
   pub sort: String = "date",
   pub descending: Bool = false,
   pub page: Int = 1,
@@ -38,6 +48,9 @@ pub struct Gallery {
 }
 
 const PER_PAGE: Int = 4
+
+// The sample data is fixed, so its current day is fixed too.
+const TODAY: String = "2026-04-08"
 
 fn booking(id: String, title: String, owner: String, date: String, people: Int, status: Status) -> Booking {
   Booking { id, title, owner, date, people, status }
@@ -65,8 +78,46 @@ fn tr(en: Bool, ja: String, english: String) -> String {
   if en { english } else { ja }
 }
 
+fn status_id(status: Status) -> String {
+  match status {
+    Status.Confirmed => "confirmed",
+    Status.Pending => "pending",
+  }
+}
+
+/// The bookings that match the filters, in the chosen order.
+pub fn visible(g: Gallery) -> Array[Booking] {
+  let (from, to) = g.period
+  sorted(g).iter().filter(fn(b: Booking) {
+    (to.is_empty() || b.date >= from && b.date <= to) && (g.statuses.is_empty() || g.statuses.contains(status_id(b.status)))
+  }).collect()
+}
+
+fn page_rows(g: Gallery) -> Array[Booking] {
+  visible(g).iter().skip((g.page - 1) * PER_PAGE).take(PER_PAGE).collect()
+}
+
+fn add_files(g: Gallery, names: String) -> Gallery {
+  let mut files = g.files
+  let mut serial = g.serial
+  for name in names.split("\n") {
+    if name.is_empty() { continue }
+    serial += 1
+    files = files.push(("file-" + serial.to_string(), name))
+  }
+  Gallery { files, serial, ..g }
+}
+
+fn remove(g: Gallery) -> Gallery {
+  let bookings: Array[Booking] = g.bookings.iter().filter(fn(b: Booking) { !g.removing.contains(b.id) }).collect()
+  let selected: Array[String] = g.selected.iter().filter(fn(id: String) { !g.removing.contains(id) }).collect()
+  let next = Gallery { bookings, selected, remove_open: false, ..g }
+  let last = pages(next)
+  notify(Gallery { page: if g.page > last { last } else { g.page }, ..next }, "cancelled", Tone.Neutral)
+}
+
 fn pages(g: Gallery) -> Int {
-  let count = (g.bookings.len() + PER_PAGE - 1) / PER_PAGE
+  let count = (visible(g).len() + PER_PAGE - 1) / PER_PAGE
   if count < 1 { 1 } else { count }
 }
 
@@ -83,6 +134,22 @@ pub fn update(g: Gallery, action: String, value: String) -> Gallery {
   match action {
     "owner" => Gallery { owner: value, ..g },
     "date" => Gallery { date: value, ..g },
+    "month" => Gallery { month: value, ..g },
+    "guests" => Gallery { guests: iroha.toggle_value(g.guests, value), ..g },
+    "equipment" => Gallery { equipment: iroha.toggle_value(g.equipment, value), ..g },
+    "files" => add_files(g, value),
+    "unfile" => Gallery { files: g.files.iter().filter(fn(f: (String, String)) { f.0 != value }).collect(), ..g },
+    "period" => Gallery { period: iroha.pick_range(g.period.0, g.period.1, value, []), page: 1, selected: [], ..g },
+    "period-month" => Gallery { period_month: value, ..g },
+    "statuses" => Gallery { statuses: iroha.toggle_value(g.statuses, value), page: 1, selected: [], ..g },
+    "unfilter" => Gallery { period: ("", ""), statuses: [], page: 1, selected: [], ..g },
+    "select" => Gallery { selected: if value.is_empty() {
+      iroha.toggle_all(g.selected, page_rows(g).iter().map(fn(b: Booking) { b.id }).collect())
+    } else { iroha.toggle_value(g.selected, value) }, ..g
+    },
+    "ask" => Gallery { removing: g.selected, remove_open: true, ..g },
+    "keep" => Gallery { remove_open: false, ..g },
+    "remove" => remove(g),
     "email" => Gallery { email: value, ..g },
     "note" => Gallery { note: value, ..g },
     "layout" => Gallery { layout: value, ..g },
@@ -109,7 +176,7 @@ pub fn update(g: Gallery, action: String, value: String) -> Gallery {
       for b in g.bookings {
         bookings = bookings.push(if b.id == g.detail { Booking { owner: value, ..b } } else { b })
       }
-      Gallery { bookings, ..g }
+      notify(Gallery { bookings, ..g }, "reassigned", Tone.Success)
     },
     _ => g,
   }
@@ -128,12 +195,7 @@ fn row_action(g: Gallery, value: String) -> Gallery {
       }
       notify(Gallery { bookings, ..g }, "confirmed", Tone.Success)
     },
-    "cancel" => {
-      let bookings: Array[Booking] = g.bookings.iter().filter(fn(b: Booking) { b.id != id }).collect()
-      let next = Gallery { bookings, ..g }
-      let last = pages(next)
-      notify(Gallery { page: if g.page > last { last } else { g.page }, ..next }, "cancelled", Tone.Neutral)
-    },
+    "cancel" => Gallery { removing: [id], remove_open: true, ..g },
     _ => g,
   }
 }
@@ -159,15 +221,26 @@ fn owners() -> Array[(String, String)] {
   ]
 }
 
+fn calendar(id: String, month: String, month_action: String, en: Bool) -> iroha.Calendar {
+  iroha.Calendar { id, month, month_action, today: TODAY, labels: if en { iroha.english_calendar() } else { iroha.japanese_calendar() }, .. }
+}
+
 fn inputs(g: Gallery, en: Bool) -> Node {
+  let day = iroha.Calendar { start: g.date, min: TODAY, max: "2026-06-30", unavailable: ["2026-04-11", "2026-04-18", "2026-04-29"], ..calendar("g-date-calendar", g.month, "g:month", en) }
+  let nobody = tr(en, "該当する人がいません", "No one matches")
+  let remove = tr(en, "外す：", "Remove")
+  let tools = [("display", tr(en, "モニター", "Display")), ("board", tr(en, "ホワイトボード", "Whiteboard")), ("mic", tr(en, "マイク", "Microphone"))]
+  let mut files: Array[iroha.Attachment] = []
+  for (id, name) in g.files { files = files.push(iroha.Attachment { id, name, .. }) }
   let required = g.checked
   let owner = Field { id: "g-owner", label: tr(en, "主催者", "Organizer"), action: "g:owner", required: true, hint: tr(en, "名前の一部で絞り込めます", "Type part of a name to filter"), error: if required && g.owner.is_empty() { tr(en, "候補から選択してください", "Choose a person") } else { "" }, .. }
   let layout = Field { id: "g-layout", label: tr(en, "机の配置", "Layout"), action: "g:layout", required: true, error: if required && g.layout.is_empty() { tr(en, "配置を選択してください", "Choose a layout") } else { "" }, .. }
   let layouts = [("board", tr(en, "会議", "Board")), ("school", tr(en, "スクール", "Classroom")), ("theater", tr(en, "シアター", "Theater"))]
   let lengths = [("30", tr(en, "30分", "30 min")), ("60", tr(en, "60分", "60 min")), ("90", tr(en, "90分", "90 min"))]
   let words = iroha.card(iroha.Card { title: tr(en, "検索・日付・文章", "Search, dates and text"), .. }, [
-    iroha.combobox(owner, g.owner, owners(), tr(en, "名前で検索", "Search by name"), tr(en, "該当する人がいません", "No one matches")),
-    iroha.input_field(Field { id: "g-date", label: tr(en, "利用日", "Date"), action: "g:date", .. }, iroha.InputKind.Date, g.date, ""),
+    iroha.combobox(owner, g.owner, owners(), tr(en, "名前で検索", "Search by name"), nobody),
+    iroha.multi_combobox(Field { id: "g-guests", label: tr(en, "参加者", "Participants"), action: "g:guests", .. }, g.guests, owners(), tr(en, "名前で検索して追加", "Search to add people"), nobody, remove),
+    iroha.date_picker(Field { id: "g-date", label: tr(en, "利用日", "Date"), action: "g:date", .. }, day, tr(en, "日付を選択", "Choose a date")),
     iroha.input_field(Field { id: "g-email", label: tr(en, "連絡先メール", "Contact email"), action: "g:email", autocomplete: "email", .. }, iroha.InputKind.Email, g.email, "name@example.com"),
     iroha.text_area(Field { id: "g-note", label: tr(en, "備考", "Notes"), action: "g:note", .. }, g.note, tr(en, "例）プロジェクターを使います", "e.g. We need a projector"), 3),
   ])
@@ -176,6 +249,8 @@ fn inputs(g: Gallery, en: Bool) -> Node {
     iroha.segmented(Field { id: "g-length", label: tr(en, "利用時間", "Duration"), action: "g:length", .. }, g.length, lengths),
     iroha.slider(Field { id: "g-people", label: tr(en, "人数", "People"), action: "g:people", .. }, g.people, iroha.Bounds { min: 1, max: 120, unit: tr(en, "人", ""), .. }),
     iroha.number_field(Field { id: "g-budget", label: tr(en, "予算", "Budget"), action: "g:budget", .. }, g.budget, iroha.Bounds { min: 0, max: 100000, step: 500, unit: tr(en, "円", "JPY") }),
+    iroha.checkbox_group(Field { id: "g-equipment", label: tr(en, "使う設備", "Equipment"), action: "g:equipment", .. }, g.equipment, tools),
+    iroha.file_field(Field { id: "g-files", label: tr(en, "資料", "Files"), action: "g:files", hint: tr(en, "この見本では送信しません", "This sample does not upload files"), .. }, iroha.FileInput { prompt: tr(en, "クリックして選ぶか、ここにドロップ", "Choose files or drop them here"), accept: ".pdf,.csv,image/*", multiple: true, files, remove_action: "g:unfile", remove_label: remove }),
     iroha.switch(Field { id: "g-remind", label: tr(en, "開始前に通知する", "Notify me before it starts"), action: "g:remind", .. }, g.remind),
   ])
   let submit = iroha.button(Button { label: tr(en, "入力を確認", "Check entries"), submit: true, .. })
@@ -197,7 +272,7 @@ fn row(b: Booking, en: Bool) -> (String, Array[Node]) {
   let items = [
     iroha.MenuItem { value: "detail:" + b.id, label: tr(en, "詳細を見る", "View details"), .. },
     iroha.MenuItem { value: "confirm:" + b.id, label: tr(en, "確定する", "Confirm"), disabled: confirmed, .. },
-    iroha.MenuItem { value: "cancel:" + b.id, label: tr(en, "予約を取り消す", "Cancel booking"), danger: true, .. },
+    iroha.MenuItem { value: "cancel:" + b.id, label: tr(en, "予約を取り消す", "Cancel booking"), danger: true, separated: true, .. },
   ]
   (b.id, [
     text(b.title),
@@ -229,19 +304,37 @@ fn data(g: Gallery, en: Bool) -> Node {
     iroha.stat(tr(en, "参加者の合計", "Total people"), people.to_string(), "", Tone.Neutral),
     iroha.stat(tr(en, "承認待ち", "Pending"), pending.to_string(), if pending > 0 { tr(en, "確認が必要です", "Needs attention") } else { "" }, Tone.Warning),
   ]).attr("class", "stats")
-  let heading = iroha.Card { title: tr(en, "予約の管理", "Manage bookings"), description: tr(en, "見出しで並べ替え、「操作」から詳細を開けます。", "Sort by a heading, or open details from Actions."), .. }
+  let heading = iroha.Card { title: tr(en, "予約の管理", "Manage bookings"), description: tr(en, "期間や状態で絞り込み、選んだ予約をまとめて取り消せます。", "Filter by period or status, and cancel several bookings at once."), .. }
   if g.bookings.is_empty() {
     let restore = iroha.button(Button { label: tr(en, "見本を元に戻す", "Restore samples"), action: "g:restore", .. })
     return iroha.card(heading, [stats, iroha.empty_state(tr(en, "予約はありません", "No bookings"), tr(en, "すべての予約を取り消しました。", "You cancelled every booking."), [restore])])
   }
   let mut rows: Array[(String, Array[Node])] = []
-  for (i, b) in sorted(g).iter().enumerate() {
-    if i / PER_PAGE == g.page - 1 { rows = rows.push(row(b, en)) }
+  for b in page_rows(g) { rows = rows.push(row(b, en)) }
+  let (from, to) = g.period
+  let period = iroha.date_picker(Field { id: "g-period", label: tr(en, "期間", "Period"), action: "g:period", .. }, iroha.Calendar { start: from, end: to, range: true, ..calendar("g-period-calendar", g.period_month, "g:period-month", en) }, tr(en, "すべての期間", "Any date"))
+  let states = iroha.checkbox_group(Field { id: "g-statuses", label: tr(en, "表示する状態", "Show"), action: "g:statuses", hint: tr(en, "選ばない場合はすべて表示します", "Leave empty to show all"), .. }, g.statuses, [("confirmed", tr(en, "確定", "Confirmed")), ("pending", tr(en, "承認待ち", "Pending"))])
+  let done = iroha.closes_popover("g-filter", iroha.button(Button { label: tr(en, "閉じる", "Close"), small: true, .. }))
+  let filter = iroha.popover(iroha.Popover { id: "g-filter", label: tr(en, "状態で絞り込む", "Filter by status"), .. }, [states, done])
+  let mut tools = [period, filter]
+  if !g.selected.is_empty() {
+    let count = g.selected.len().to_string()
+    tools = tools.push(iroha.button(Button { label: tr(en, count + "件を取り消す", "Cancel " + count + " selected"), action: "g:ask", danger: true, secondary: true, .. }).attr("id", "g-ask"))
+  }
+  let toolbar = el("div", tools).attr("class", "row filters")
+  if rows.is_empty() {
+    let reset = iroha.button(Button { label: tr(en, "絞り込みを解除", "Clear filters"), action: "g:unfilter", secondary: true, .. })
+    return iroha.card(heading, [stats, toolbar, iroha.empty_state(tr(en, "条件に合う予約はありません", "No matching bookings"), tr(en, "期間や状態を変えてください。", "Try another period or status."), [reset])])
   }
   let plain = fn(id: String, label: String) { iroha.Column { id, label, .. } }
   let table = iroha.table(iroha.Table {
     caption: tr(en, "予約一覧", "Bookings"),
     sort_action: "g:sort",
+    id: "g-bookings",
+    select_action: "g:select",
+    selected: g.selected,
+    select_label: tr(en, "選択：", "Select"),
+    select_all_label: tr(en, "このページの予約をすべて選択", "Select every booking on this page"),
     columns: [
       column(g, "title", tr(en, "予約名", "Name"), false),
       plain("owner", tr(en, "主催者", "Organizer")),
@@ -252,7 +345,7 @@ fn data(g: Gallery, en: Bool) -> Node {
     ],
   }, rows)
   let pager = iroha.pagination(iroha.Pagination { label: tr(en, "予約一覧のページ", "Booking pages"), page: g.page, pages: pages(g), action: "g:page", previous: tr(en, "前へ", "Previous"), next: tr(en, "次へ", "Next") })
-  iroha.card(heading, [stats, table.attr("id", "g-table"), pager])
+  iroha.card(heading, [stats, toolbar, table.attr("id", "g-table"), pager])
 }
 
 fn paragraph(value: String) -> Node { el("p", [text(value)]) }
@@ -332,6 +425,7 @@ fn toast_message(kind: String, en: Bool) -> String {
     "saved" => tr(en, "変更を保存しました", "Changes saved"),
     "failed" => tr(en, "保存できませんでした", "Could not save"),
     "confirmed" => tr(en, "予約を確定しました", "Booking confirmed"),
+    "reassigned" => tr(en, "主催者を変更しました", "Organizer changed"),
     _ => tr(en, "予約を取り消しました", "Booking cancelled"),
   }
 }
@@ -355,6 +449,21 @@ fn detail(g: Gallery, en: Bool) -> Node {
   iroha.drawer(d, [el("div", body).attr("class", "stack")])
 }
 
+fn removal(g: Gallery, en: Bool) -> Node {
+  let mut titles: Array[String] = []
+  for b in g.bookings {
+    if g.removing.contains(b.id) { titles = titles.push(b.title) }
+  }
+  let names = titles.join(tr(en, "、", ", "))
+  iroha.confirm(iroha.Confirm {
+    id: "g-remove", open: g.remove_open,
+    title: tr(en, "予約を取り消しますか？", "Cancel these bookings?"),
+    message: tr(en, names + "を取り消します。この操作は元に戻せません。", "This cancels " + names + ". You cannot undo it."),
+    confirm_label: tr(en, "取り消す", "Cancel bookings"), confirm_action: "g:remove",
+    cancel_label: tr(en, "残す", "Keep"), cancel_action: "g:keep", ..
+  })
+}
+
 pub fn view(g: Gallery, en: Bool) -> Array[Node] {
   let title = fn(ja: String, english: String) { el("h2", [text(tr(en, ja, english))]) }
   let mut items: Array[iroha.Toast] = []
@@ -376,6 +485,7 @@ pub fn view(g: Gallery, en: Bool) -> Array[Node] {
     title("通知と状態", "Feedback"),
     feedback(g, en),
     detail(g, en),
+    removal(g, en),
     iroha.toasts(tr(en, "通知", "Notifications"), tr(en, "通知を閉じる", "Dismiss"), "g:dismiss", items),
   ]
 }

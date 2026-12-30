@@ -7,9 +7,12 @@
 ### 追加
 
 - 入力部品 `input_field`、`text_area`、`number_field`、`slider`、`combobox`、`radio_group`、`segmented`、`switch`
+- 複数選択 `multi_combobox`、`checkbox_group` と、値を切り替える `toggle_value`、`toggle_all`
+- 日付と期間 `calendar`、`date_picker`、`pick_range`、ファイル選択 `file_field`
 - データ表示 `card`、`table`、`stat`、`badge`、`avatar`、`progress`、`spinner`、`skeleton`、`empty_state`
 - ナビゲーション `tabs`、`accordion`、`breadcrumb`、`pagination`、`steps`
-- 通知と重ね表示 `alert`、`toasts`、`menu`、`tooltip`、`drawer`
+- 通知と重ね表示 `alert`、`toasts`、`menu`、`tooltip`、`drawer`、`popover`、`confirm`
+- `table` の行選択
 - `Button` の `danger`、`quiet`、`small` と、`Field` の `autocomplete`
 - 最初の不正な項目へフォーカスを移す host の `focusInvalid`
 - すべての部品のサーバー側での HTML 生成と、カタログの `server_view`

@@ -85,7 +85,7 @@
 .ir-field { display: grid; gap: var(--ir-space-1); min-width: 0 }
 .ir-field label { font-weight: var(--ir-weight) }
 .ir-field .ir-required::after { content: " *" / ""; color: var(--ir-error) }
-.ir-field :disabled, .ir-field:has(:disabled) label, .ir-field:has(:disabled) p { color: var(--ir-inactive-text); cursor: not-allowed }
+.ir-field :disabled, .ir-field:has(:disabled:not(.ir-panel *)) :is(label, p) { color: var(--ir-inactive-text); cursor: not-allowed }
 .ir-input { width: 100%; height: var(--ir-height); padding-inline: var(--ir-space-2) }
 .ir-input:disabled { background: var(--ir-subtle); border-color: var(--ir-line); opacity: 1 }
 .ir-input::placeholder { color: var(--ir-muted) }
@@ -140,19 +140,70 @@ fieldset[aria-invalid="true"] > .ir-segments { border-color: var(--ir-error) }
   border-radius: var(--ir-radius); box-shadow: var(--ir-shadow);
 }
 .ir-panel:popover-open:not([data-ir-placed]) { visibility: hidden }
-.ir-panel button {
+.ir-panel:not(.ir-popover) button {
   display: block; width: 100%; min-height: 36px; padding: 6px 12px; border: 0; border-radius: calc(var(--ir-radius) - 4px);
   font: inherit; text-align: start; color: inherit; background: transparent; cursor: pointer;
 }
-.ir-panel button[hidden] { display: none }
-.ir-panel button:enabled:hover, .ir-panel [data-ir-active] { background: var(--ir-subtle) }
+.ir-panel:not(.ir-popover) button[hidden] { display: none }
+.ir-panel:not(.ir-popover) button:enabled:hover, .ir-panel [data-ir-active] { background: var(--ir-subtle) }
 .ir-panel [data-ir-active] { outline: 2px solid var(--ir-accent); outline-offset: -2px }
-.ir-panel button:focus-visible { outline-offset: -3px }
-.ir-panel button:disabled { color: var(--ir-inactive-text); cursor: not-allowed }
-.ir-panel [aria-selected="true"] { color: var(--ir-accent); font-weight: var(--ir-weight) }
-.ir-panel .ir-danger { color: var(--ir-error) }
+.ir-panel:not(.ir-popover) button:focus-visible { outline-offset: -3px }
+.ir-panel:not(.ir-popover) button:disabled { color: var(--ir-inactive-text); cursor: not-allowed }
+.ir-panel [role="option"][aria-selected="true"] { color: var(--ir-accent); font-weight: var(--ir-weight) }
+.ir-panel:not(.ir-popover) .ir-danger { color: var(--ir-error) }
+.ir-panel hr { margin: 5px 0; border: 0; border-top: 1px solid var(--ir-line) }
+.ir-panel.ir-popover { padding: var(--ir-space-3); max-height: calc(100dvh - 8px) }
+.ir-popover:not(:has(> .ir-calendar)) { display: none; gap: var(--ir-space-3); max-width: min(360px, calc(100vw - 8px)) }
+.ir-popover:popover-open:not(:has(> .ir-calendar)) { display: grid }
+.ir-picker { min-width: 0; display: inline-block }
+.ir-field > .ir-picker { display: block }
 .ir-none { margin: 0; padding: 8px 12px; color: var(--ir-muted) }
 .ir-menu { display: inline-block }
+
+.ir-many .ir-panel:not(.ir-popover) [role="option"] { padding-inline-start: 32px; position: relative }
+.ir-many [role="option"][aria-selected="true"]::before { content: "✓" / ""; position: absolute; left: 11px }
+.ir-tags, .ir-files { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--ir-space-1) }
+.ir-tags:empty, .ir-files:empty { display: none }
+.ir-tags li { display: flex; align-items: center; min-width: 0; padding-inline-start: 11px; border-radius: 99px; font-size: var(--ir-small); font-weight: var(--ir-weight); background: color-mix(in srgb, var(--ir-accent) var(--ir-tint), var(--ir-panel)); color: var(--ir-accent) }
+.ir-tags .ir-close, .ir-files .ir-close { flex: none; width: 28px; min-height: 28px; background: transparent; scale: .8 }
+.ir-tags .ir-close { color: inherit }
+.ir-files { display: grid }
+.ir-files:empty { display: none }
+.ir-files li { display: flex; align-items: center; gap: var(--ir-space-2); padding: 4px 6px 4px 12px; border: 1px solid var(--ir-line); border-radius: var(--ir-radius) }
+.ir-file-name { min-width: 0; overflow-wrap: anywhere; margin-inline-end: auto }
+.ir-files .ir-hint { flex: none }
+/* The native input covers the zone, so that it takes clicks and drops itself. */
+.ir-drop { position: relative; display: grid; place-items: center; min-height: 84px; padding: var(--ir-space-2); text-align: center; color: var(--ir-muted); border: 2px dashed var(--ir-border); border-radius: var(--ir-radius) }
+.ir-drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }
+.ir-drop:hover:not(:has(:disabled)) { border-color: var(--ir-accent); background: var(--ir-subtle) }
+.ir-drop:has(:focus-visible) { outline: var(--ir-outline); outline-offset: var(--ir-offset) }
+.ir-drop:has([aria-invalid="true"]) { border-color: var(--ir-error) }
+
+.ir-date { display: flex; align-items: center; justify-content: space-between; text-align: start; cursor: pointer }
+.ir-date.ir-blank { color: var(--ir-muted) }
+.ir-date::after { content: ""; flex: none; width: 15px; height: 14px; border: 2px solid var(--ir-muted); border-top-width: 5px; border-radius: 3px }
+.ir-calendar { width: 294px; max-width: 100%; display: grid; gap: var(--ir-space-1) }
+.ir-calendar-head { display: flex; align-items: center; justify-content: space-between }
+.ir-month { font-weight: var(--ir-weight) }
+.ir-turn { width: 36px; height: 36px; display: grid; place-items: center; background: transparent; color: inherit; border: 0; border-radius: var(--ir-radius); cursor: pointer }
+.ir-turn::before { content: ""; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: -45deg; translate: -2px }
+.ir-turn.ir-previous::before { rotate: 135deg; translate: 2px }
+.ir-turn:enabled:hover { background: var(--ir-subtle) }
+.ir-turn:disabled { color: var(--ir-inactive-text); opacity: .5; cursor: not-allowed }
+.ir-calendar table { border-collapse: separate; border-spacing: 0 2px; table-layout: fixed; width: 100% }
+.ir-calendar th { font-size: var(--ir-small); color: var(--ir-muted); font-weight: var(--ir-weight); padding: 4px 0 }
+.ir-calendar td { height: 38px; padding: 0; text-align: center }
+.ir-calendar td button { width: 100%; max-width: 42px; height: 38px; padding: 0; font: inherit; font-variant-numeric: tabular-nums; color: inherit; background: transparent; border: 0; border-radius: var(--ir-radius); cursor: pointer }
+.ir-calendar td button:hover { background: var(--ir-subtle) }
+.ir-calendar td button:focus-visible { outline-offset: -2px }
+.ir-calendar [aria-current="date"] { font-weight: 750; color: var(--ir-accent); text-decoration: underline; text-underline-offset: 4px }
+.ir-calendar td [aria-disabled="true"], .ir-calendar td [aria-disabled="true"]:hover { color: var(--ir-inactive-text); text-decoration: line-through; background: transparent; cursor: not-allowed }
+.ir-calendar td[aria-selected="true"] { background: color-mix(in srgb, var(--ir-accent) var(--ir-tint), var(--ir-panel)) }
+.ir-calendar td.ir-start { border-radius: var(--ir-radius) 0 0 var(--ir-radius) }
+.ir-calendar td.ir-end { border-radius: 0 var(--ir-radius) var(--ir-radius) 0 }
+.ir-calendar td.ir-start.ir-end { border-radius: var(--ir-radius) }
+.ir-calendar :is(.ir-start, .ir-end) button, .ir-calendar :is(.ir-start, .ir-end) button:hover { background: var(--ir-accent); color: var(--ir-on-accent); font-weight: var(--ir-weight) }
+.ir-calendar > .ir-button { justify-self: end }
 
 .ir-neutral { --ir-tone: var(--ir-muted) }
 .ir-accent { --ir-tone: var(--ir-accent) }
@@ -193,6 +244,9 @@ fieldset[aria-invalid="true"] > .ir-segments { border-color: var(--ir-error) }
 .ir-table :is(th, td) { padding: 10px 16px; text-align: start; border-top: 1px solid var(--ir-line); white-space: nowrap }
 .ir-table th { font-size: var(--ir-small); color: var(--ir-muted); background: var(--ir-subtle) }
 .ir-table tbody tr:hover { background: color-mix(in srgb, var(--ir-subtle) 50%, var(--ir-panel)) }
+.ir-table .ir-select { width: 1px; padding-inline-end: 0 }
+.ir-select input { display: block; width: 18px; height: 18px; margin: 0; accent-color: var(--ir-accent); cursor: pointer }
+.ir-table tbody .ir-selected, .ir-table tbody .ir-selected:hover { background: color-mix(in srgb, var(--ir-accent) var(--ir-tint), var(--ir-panel)) }
 .ir-table .ir-numeric { text-align: end; font-variant-numeric: tabular-nums }
 .ir-sort { font: inherit; color: inherit; background: transparent; border: 0; padding: 4px 0; cursor: pointer; white-space: nowrap }
 .ir-sort::after { content: "↕" / ""; margin-left: 5px; opacity: .6 }
@@ -242,7 +296,9 @@ fieldset[aria-invalid="true"] > .ir-segments { border-color: var(--ir-error) }
 /* Bridge the gap so that the pointer can reach the message. */
 .ir-tip > [role="tooltip"]::after { content: ""; position: absolute; inset: 100% 0 auto; height: 7px }
 .ir-tip:not([data-ir-dismissed]):is(:hover, :focus-within) > [role="tooltip"] { display: block }
-.ir-toasts { position: fixed; z-index: 20; right: var(--ir-space-3); bottom: var(--ir-space-3); display: grid; gap: var(--ir-space-1); width: min(340px, calc(100vw - 2 * var(--ir-space-3))) }
+.ir-toasts { position: fixed; inset: auto var(--ir-space-3) var(--ir-space-3) auto; margin: 0; padding: 0; border: 0; overflow: visible; background: transparent; color: inherit; gap: var(--ir-space-1); width: min(340px, calc(100vw - 2 * var(--ir-space-3))) }
+.ir-toasts:popover-open { display: grid }
+.ir-announcer { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 .ir-toast { display: flex; justify-content: space-between; align-items: center; gap: var(--ir-space-2); padding: 10px 10px 10px 16px; background: var(--ir-panel); border: 1px solid var(--ir-line); border-left: 4px solid var(--ir-tone); border-radius: var(--ir-radius); box-shadow: var(--ir-shadow); animation: ir-rise .2s ease-out }
 .ir-toast p { margin: 0; min-width: 0; overflow-wrap: anywhere }
 @keyframes ir-rise { from { opacity: 0; translate: 0 10px } }
@@ -259,6 +315,8 @@ fieldset[aria-invalid="true"] > .ir-segments { border-color: var(--ir-error) }
 .ir-close::before, .ir-close::after { position: absolute; content: ""; width: 18px; height: 2px; background: currentColor; transform: rotate(45deg) }
 .ir-close::after { transform: rotate(-45deg) }
 .ir-drawer { margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(400px, 92vw); border-width: 0 0 0 1px; border-radius: 0 }
+.ir-confirm p { margin: var(--ir-space-2) 0 var(--ir-space-4) }
+.ir-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ir-space-2) }
 @media (prefers-reduced-motion: reduce) {
   .ir-button[aria-busy="true"]::before, .ir-spinner::before, .ir-skeleton span, .ir-toast { animation: none }
   .ir-switch, .ir-switch::before, .ir-progress ::-webkit-progress-value { transition: none }

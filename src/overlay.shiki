@@ -1,5 +1,6 @@
 import miyabi.{Node, el, text}
 import display.{Tone, tone_class}
+import form.{Button, button}
 
 pub struct Dialog {
   pub id: String,
@@ -26,11 +27,57 @@ fn modal(d: Dialog, children: Array[Node], class_name: String) -> Node {
   el("dialog", [head].concat(children)).attr("id", d.id).attr("class", class_name).attr("aria-labelledby", d.id + "-title").attr("data-ir-open", d.open.to_string()).attr("data-ir-focus", d.initial_focus).on("cancel.prevent", d.close_action)
 }
 
+pub struct Confirm {
+  pub id: String,
+  pub title: String,
+  pub message: String,
+  pub open: Bool,
+  pub confirm_label: String,
+  pub confirm_action: String,
+  pub cancel_label: String,
+  pub cancel_action: String,
+  pub danger: Bool = true,
+  pub busy: Bool = false,
+}
+
+/// Asks before an action. Focus starts on the cancel button, and Escape cancels.
+pub fn confirm(c: Confirm) -> Node {
+  let cancel = button(Button { label: c.cancel_label, action: c.cancel_action, secondary: true, .. }).attr("id", c.id + "-cancel")
+  let accept = button(Button { label: c.confirm_label, action: c.confirm_action, danger: c.danger, busy: c.busy, .. })
+  el("dialog", [
+    el("h2", [text(c.title)]).attr("id", c.id + "-title"),
+    el("p", [text(c.message)]).attr("id", c.id + "-message"),
+    el("div", [cancel, accept]).attr("class", "ir-confirm-actions"),
+  ]).attr("id", c.id).attr("class", "ir-dialog ir-confirm").attr("role", "alertdialog").attr("aria-labelledby", c.id + "-title").attr("aria-describedby", c.id + "-message").attr("data-ir-open", c.open.to_string()).attr("data-ir-focus", c.id + "-cancel").on("cancel.prevent", c.cancel_action)
+}
+
+pub struct Popover {
+  pub id: String,
+  pub label: String,
+  pub small: Bool = false,
+}
+
+/// A button that opens a panel with any content. The host keeps the open state.
+pub fn popover(p: Popover, children: Array[Node]) -> Node {
+  let panel = p.id + "-panel"
+  let class_name = if p.small { "ir-button ir-secondary ir-small ir-menu-button" } else { "ir-button ir-secondary ir-menu-button" }
+  let trigger = el("button", [text(p.label)]).attr("type", "button").attr("id", p.id).attr("class", class_name).attr("popovertarget", panel).attr("aria-haspopup", "dialog").attr("aria-expanded", "false").attr("aria-controls", panel)
+  let content = el("div", children).attr("id", panel).attr("class", "ir-panel ir-popover").attr("popover", "auto").attr("role", "dialog").attr("aria-labelledby", p.id)
+  el("div", [trigger, content]).attr("class", "ir-picker")
+}
+
+/// Makes a non-submit button inside a popover close it. The button keeps its own action.
+pub fn closes_popover(id: String, node: Node) -> Node {
+  node.attr("popovertarget", id + "-panel")
+}
+
 pub struct MenuItem {
   pub value: String,
   pub label: String,
   pub danger: Bool = false,
   pub disabled: Bool = false,
+  /// Draws a line above the item.
+  pub separated: Bool = false,
 }
 
 pub struct Menu {
@@ -47,6 +94,7 @@ pub fn menu(m: Menu, items: Array[MenuItem]) -> Node {
   let list = m.id + "-menu"
   let mut children: Array[Node] = []
   for item in items {
+    if item.separated { children = children.push(el("hr", [])) }
     let base = el("button", [text(item.label)]).attr("type", "button").attr("role", "menuitem").attr("tabindex", "-1").attr("value", item.value).on("click", m.action)
     let mut node = if item.danger { base.attr("class", "ir-danger") } else { base }
     if item.disabled { node = node.attr("disabled", "") }
@@ -75,6 +123,7 @@ pub struct Toast {
 
 /// Render this region even when it is empty, so that new messages are announced.
 /// Dismissal reports the toast ID, whether by the button or by the timeout.
+/// The host shows the region above open dialogs and announces new messages there.
 pub fn toasts(label: String, close_label: String, close_action: String, items: Array[Toast]) -> Node {
   let mut children: Array[Node] = []
   for item in items {
@@ -83,5 +132,5 @@ pub fn toasts(label: String, close_label: String, close_action: String, items: A
     let timed = if item.timeout > 0 { node.attr("data-ir-timeout", item.timeout.to_string()) } else { node }
     children = children.push(timed.keyed(item.id))
   }
-  el("div", children).attr("class", "ir-toasts").attr("role", "region").attr("aria-label", label).attr("aria-live", "polite")
+  el("div", children).attr("class", "ir-toasts").attr("popover", "manual").attr("role", "region").attr("aria-label", label).attr("aria-live", "polite")
 }
