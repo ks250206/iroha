@@ -120,12 +120,33 @@ pub struct Table {
   pub caption: String,
   pub columns: Array[Column],
   pub sort_action: String = "",
+  /// Adds a checkbox to each row. Receives the row key, or an empty string for all
+  /// the rows shown. Pass it to toggle_value or toggle_all.
+  pub select_action: String = "",
+  pub selected: Array[String] = [],
+  /// Names each checkbox together with the first cell of its row.
+  pub select_label: String = "",
+  pub select_all_label: String = "",
+  /// Required with select_action, and unique on the page.
+  pub id: String = "",
+}
+
+fn row_checkbox(t: Table, key: String, state: String) -> Node {
+  let node = el("input", []).attr("type", "checkbox").attr("data-ir-value", key).attr("data-ir-checked", state).on("change", t.select_action)
+  if state == "true" { node.attr("checked", "") } else { node }
 }
 
 /// Pass cells in column order. The key identifies each row across sorting.
 /// The application sorts the rows and sets Column.sort.
 pub fn table(t: Table, rows: Array[(String, Array[Node])]) -> Node {
+  let selectable = !t.select_action.is_empty()
   let mut heads: Array[Node] = []
+  if selectable {
+    let mut count = 0
+    for (key, _) in rows { if t.selected.contains(key) { count += 1 } }
+    let state = if count == 0 { "false" } else if count == rows.len() { "true" } else { "mixed" }
+    heads = heads.push(el("th", [row_checkbox(t, "", state).attr("aria-label", t.select_all_label)]).attr("scope", "col").attr("class", "ir-select"))
+  }
   for c in t.columns {
     let label = if c.sortable {
       el("button", [text(c.label)]).attr("type", "button").attr("class", "ir-sort").attr("value", c.id).on("click", t.sort_action)
@@ -140,14 +161,23 @@ pub fn table(t: Table, rows: Array[(String, Array[Node])]) -> Node {
     heads = heads.push(head)
   }
   let mut body: Array[Node] = []
-  for (key, cells) in rows {
+  for (n, (key, cells)) in rows.iter().enumerate() {
     let mut items: Array[Node] = []
+    let on = selectable && t.selected.contains(key)
+    let box_id = t.id + "-select-" + n.to_string()
+    let name_id = t.id + "-name-" + n.to_string()
+    if selectable {
+      let check = row_checkbox(t, key, on.to_string()).attr("id", box_id).attr("aria-label", t.select_label).attr("aria-labelledby", box_id + " " + name_id)
+      items = items.push(el("td", [check]).attr("class", "ir-select"))
+    }
     for (i, cell) in cells.iter().enumerate() {
       let numeric = i < t.columns.len() && t.columns[i].numeric
-      let item = el("td", [cell])
+      let plain = el("td", [cell])
+      let item = if selectable && i == 0 { plain.attr("id", name_id) } else { plain }
       items = items.push(if numeric { item.attr("class", "ir-numeric") } else { item })
     }
-    body = body.push(el("tr", items).keyed(key))
+    let line = el("tr", items).keyed(key)
+    body = body.push(if on { line.attr("class", "ir-selected") } else { line })
   }
   let content = el("table", [
     el("caption", [text(t.caption)]),

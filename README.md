@@ -4,7 +4,7 @@
 
 ![日本語のライトテーマで通常・無効・送信中・エラーを比較](docs/catalog.png)
 
-![入力部品と、並べ替え・行メニューのある予約一覧](docs/components.png)
+![期間と状態で絞り込める予約一覧と、複数選択・日付・ファイルの入力部品](docs/components.png)
 
 [英語のダークテーマ](docs/dark.png) · [スマートフォンのダイアログ](docs/dialog.png) · カタログの Shiki コード（[予約フォーム](examples/catalog/src/lib.shiki)・[部品一覧](examples/catalog/src/gallery.shiki)）
 
@@ -26,7 +26,7 @@ npm start
 3. Space でリマインダーを切り替え、Tab で「予約する」へ進んで Enter を押します。保存後、元のボタンから予約を編集できます。
 4. 編集途中に Esc を押すと変更を破棄し、元のボタンに戻ります。ヘッダーの EN と月のボタンで言語とテーマを切り替えられます。
 
-「データ表示」では予約の並べ替え、ページ送り、確定、取り消しを試せます。行の「操作」から詳細のドロワーを開けます。
+「データ表示」では、期間や状態で予約を絞り込み、並べ替えと確定ができます。行を選ぶとまとめて取り消せます。行の「操作」から詳細のドロワーを開けます。
 
 カタログでは送信待ちをタイマーで再現します。予約はページ内にだけ保持し、再読み込みでリセットします。「無効」と「送信中」のカードは状態を比較するための固定例です。
 
@@ -99,6 +99,10 @@ cp ../iroha/styles/iroha.css public/
 | `slider(Field, value, Bounds)` | 動かすたびに整数を文字列で渡します。`Bounds.unit` を値の後ろに表示します。 |
 | `select(Field, value, options)` | 選択肢は値と表示名のペアの配列です。変更時に値を渡します。 |
 | `combobox(Field, value, options, placeholder, empty)` | 文字で絞り込める選択欄です。候補を選んだときだけ値を渡し、選ばずに離れると元の表示に戻します。候補がない場合は `empty` を表示します。 |
+| `multi_combobox(Field, values, options, placeholder, empty, remove_label)` | 複数を選び、タグで表示します。候補とタグの × は、どちらも切り替える値を渡します。空の入力欄で Backspace を押すと最後のタグを外します。 |
+| `checkbox_group(Field, values, options)` | 複数を選びます。切り替えた項目の値を渡します。 |
+| `date_picker(Field, Calendar, placeholder)` | 日付か期間（`range: true`）をカレンダーから選びます。矢印、Home、End、PageUp、PageDown で移動します。 |
+| `file_field(Field, FileInput)` | クリックかドロップでファイルを選びます。ファイル名を改行区切りで渡します。 |
 | `radio_group(Field, value, options)` / `segmented(...)` | 1つを選びます。`segmented` は短い選択肢を横一列に並べます。 |
 | `switch(Field, checked)` | すぐに反映される設定に使います。渡す値は `checkbox` と同じです。 |
 | `checkbox(Field, checked)` | 表示は Bool で制御し、変更時は文字列 `"true"` または `"false"` を渡します。 |
@@ -109,7 +113,8 @@ cp ../iroha/styles/iroha.css public/
 | Shiki API | 動作 |
 | --- | --- |
 | `card(Card, children)` | 見出しと説明の付いた枠です。見出しの階層は `level` で指定します。 |
-| `table(Table, rows)` | 行はキーとセルの組です。並べ替え可能な列は、見出しを押すと列の ID を渡します。並べ替えはアプリで行い、`Column.sort` に向きを設定します。 |
+| `table(Table, rows)` | 行はキーとセルの組です。並べ替え可能な列は、見出しを押すと列の ID を渡します。並べ替えはアプリで行い、`Column.sort` に向きを設定します。`id` と `select_action` を指定すると行を選べます。 |
+| `calendar(Calendar)` | パネルに入れずに 1 か月を表示します。値は `YYYY-MM-DD`、月は `YYYY-MM` です。`min`、`max`、`unavailable` で選べない日を指定します。 |
 | `stat(label, value, note, Tone)` | 数値を大きく表示します。 |
 | `badge(label, Tone)` / `avatar(name)` | 状態の短いラベルと、名前の頭文字です。 |
 | `progress(label, value, max)` / `spinner(label)` / `skeleton(lines)` | 進み具合と読み込み中の表示です。 |
@@ -131,19 +136,24 @@ cp ../iroha/styles/iroha.css public/
 | --- | --- |
 | `alert(Alert)` | ページ内のお知らせです。`Tone.Danger` は読み上げに割り込みます。 |
 | `toasts(label, close_label, close_action, items)` | 画面の隅に通知を重ねます。閉じるボタンか `timeout` ミリ秒の経過で通知の ID を渡すので、アプリが配列から除きます。操作中の通知は時間が過ぎても残します。 |
-| `menu(Menu, items)` | 上下の矢印、Home、End、Esc で操作し、選んだ項目の値を渡します。 |
+| `menu(Menu, items)` | 上下の矢印、Home、End、Esc と、項目の頭文字で操作し、選んだ項目の値を渡します。`separated` で項目の上に線を引きます。 |
+| `popover(Popover, children)` | ボタンの下に任意の内容を開きます。中のボタンを `closes_popover(id, button)` に渡すと、押したときに閉じます。 |
+| `confirm(Confirm)` | 取り消しや削除の前に確認します。最初のフォーカスはキャンセル側に置き、Esc もキャンセルとして扱います。 |
 | `tooltip(id, message, child)` | ホバーとフォーカスで補足を表示します。Esc で隠せます。 |
 | `drawer(Dialog, children)` | 画面の端に開くダイアログです。使い方は `dialog` と同じです。 |
 | `dialog(Dialog, children)` | ネイティブのモーダルを開き、Tab と Shift+Tab を内部で循環させます。Esc と閉じるボタンは `close_action` を通知します。 |
 
 ### 使い方の注意
 
-- `toasts` は通知がないときも同じ位置に描画します。後から領域ごと追加すると、最初の通知が読み上げられないことがあります。モーダルを開いている間は、通知はその背後に表示されます。
+- `toasts` は通知がないときも同じ位置に描画します。後から領域ごと追加すると、最初の通知が読み上げられないことがあります。モーダルを開いている間も通知を手前に表示し、内容をモーダル内で読み上げます。ただし、その間は通知の閉じるボタンを押せません。
+- 複数選択の値は配列でアプリが持ち、受け取った値を `toggle_value(values, value)` で切り替えます。表の行選択では、見出しのチェックボックスは空文字を渡します。その場合は表示中の行のキーを `toggle_all(selected, keys)` に渡します。
+- 期間は `pick_range(start, end, date, unavailable)` で更新します。1 回目が開始日、2 回目が終了日です。間に選べない日を含む場合は、選んだ日から選び直します。カレンダーの文言は `japanese_calendar()` か `english_calendar()` を使います。
+- `file_field` のファイルの中身は、`mount` に渡す関数の 4 番目の引数 `event` から `event.currentTarget.files` で読みます。ドロップでは `accept` に合わない種類も届くことがあるため、アプリでも確認してください。
 - 複数の `menu` が同じ表示名を持つ場合は、`accessible_label` に「朝会の操作」のような区別できる名前を指定します。
 - `focusInvalid(form)` を `host/iroha.mjs` から取り込むと、最初の不正な項目へフォーカスを移せます。`radio_group` では中のラジオボタンに移ります。
-- `menu` と `combobox` は [Popover API](https://developer.mozilla.org/docs/Web/API/Popover_API) を使います。対応していないブラウザでは開けません。
-- すべての部品は `miyabi.render_html` でサーバー側の HTML にできます。[カタログの `server_view`](examples/catalog/src/lib.shiki) がその例です。ダイアログ、メニュー、コンボボックスを開くには、ブラウザで `mount` します。
-- `Field.id` はページ内で一意にします。ラベルは `for`、説明とエラーは `aria-describedby` で関連付けます。ID の末尾に `-hint`、`-error`、`-list`、`-option-番号`、`-番号` を付けた名前は部品が使います。`Menu.id` では `-menu`、`Tabs.id` では `-tab-` と `-panel-` に続く名前も同様です。
+- `menu`、`popover`、`toasts`、`date_picker` と 2 つのコンボボックスは [Popover API](https://developer.mozilla.org/docs/Web/API/Popover_API) を使います。対応していないブラウザでは使えません。
+- すべての部品は `miyabi.render_html` でサーバー側の HTML にできます。[カタログの `server_view`](examples/catalog/src/lib.shiki) がその例です。ダイアログやパネルの開閉、通知の表示には、ブラウザで `mount` します。
+- `Field.id` はページ内で一意にします。ラベルは `for`、説明とエラーは `aria-describedby` で関連付けます。ID の末尾に `-hint`、`-error`、`-list`、`-panel`、`-option-番号`、`-番号` を付けた名前は部品が使います。`Menu.id` では `-menu`、`Popover.id` では `-panel`、`Calendar.id` では `-title`、`Confirm.id` では `-title`・`-message`・`-cancel`、`Table.id` では `-select-` と `-name-`、`Tabs.id` では `-tab-` と `-panel-` に続く名前も同様です。
 - ダイアログは開閉を通じて同じ位置に置き、`Dialog.open` を状態で制御します。`initial_focus` に内部要素の ID を指定し、`close_action` を受けたら `open` を false に戻します。フォーカスの復帰先は開く前の要素です。画面の破棄時には `destroy()` を呼びます。
 - [styles/iroha.css](styles/iroha.css) の `.iroha` に `data-theme="dark"` を指定するとダークテーマになります。`--ir-accent`、`--ir-space-2`、`--ir-font`、`--ir-outline` などを上書きして配色・余白・文字・フォーカス表示を変更できます。
 

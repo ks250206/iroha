@@ -1,0 +1,183 @@
+import std.time
+import miyabi.{Node, el, text}
+import form.{Field, decorate, field, label_for}
+
+/// Text for a calendar. Use japanese_calendar or english_calendar, or supply another language.
+pub struct CalendarLabels {
+  /// A label for a year and a month, such as 2026年4月.
+  pub month: fn(Int, Int) -> String,
+  /// A full label for a year, a month and a day. It names each day button and shows the chosen date.
+  pub day: fn(Int, Int, Int) -> String,
+  /// Seven short names, starting from Sunday.
+  pub weekdays: Array[String],
+  pub previous: String,
+  pub next: String,
+  /// Labels the button that clears the date. An empty string removes the button.
+  pub clear: String,
+  /// Added to the label of a day that cannot be chosen.
+  pub unavailable: String,
+}
+
+pub fn japanese_calendar() -> CalendarLabels {
+  CalendarLabels {
+    month: fn(y: Int, m: Int) { y.to_string() + "年" + m.to_string() + "月" },
+    day: fn(y: Int, m: Int, d: Int) { y.to_string() + "年" + m.to_string() + "月" + d.to_string() + "日" },
+    weekdays: ["日", "月", "火", "水", "木", "金", "土"],
+    previous: "前の月", next: "次の月", clear: "クリア", unavailable: "選択できません",
+  }
+}
+
+pub fn english_calendar() -> CalendarLabels {
+  let names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+  CalendarLabels {
+    month: fn(y: Int, m: Int) { names[m - 1] + " " + y.to_string() },
+    day: fn(y: Int, m: Int, d: Int) { names[m - 1] + " " + d.to_string() + ", " + y.to_string() },
+    weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    previous: "Previous month", next: "Next month", clear: "Clear", unavailable: "Unavailable",
+  }
+}
+
+/// Dates are YYYY-MM-DD and months are YYYY-MM. An empty string means none.
+pub struct Calendar {
+  pub id: String,
+  pub month: String,
+  pub start: String = "",
+  /// The last day of a range. Leave it empty for a single date.
+  pub end: String = "",
+  pub range: Bool = false,
+  pub min: String = "",
+  pub max: String = "",
+  pub unavailable: Array[String] = [],
+  pub today: String = "",
+  /// Receives a date, or an empty string to clear it. The date pickers use Field.action instead.
+  pub action: String = "",
+  /// Receives the month to show.
+  pub month_action: String,
+  pub labels: CalendarLabels,
+}
+
+fn blocked(c: Calendar, date: String) -> Bool {
+  (!c.min.is_empty() && date < c.min) || (!c.max.is_empty() && date > c.max) || c.unavailable.contains(date)
+}
+
+/// The next range after a day is chosen: the first day starts it and the second one ends it.
+/// A range that would contain an unavailable day starts again from the chosen day.
+pub fn pick_range(start: String, end: String, date: String, unavailable: Array[String]) -> (String, String) {
+  if date.is_empty() || start.is_empty() || !end.is_empty() {
+    return (date, "")
+  }
+  let (first, last) = if date < start { (date, start) } else { (start, date) }
+  for day in unavailable {
+    if day >= first && day <= last {
+      return (date, "")
+    }
+  }
+  (first, last)
+}
+
+fn date_label(labels: CalendarLabels, date: String) -> String {
+  match time.date(date) {
+    Ok(d) => match d.parts() {
+      Ok(p) => (labels.day)(p.year, p.month, p.day),
+      Err(_) => date,
+    },
+    Err(_) => date,
+  }
+}
+
+fn day_cell(c: Calendar, date: String, label: String, day: Int, current: String) -> Node {
+  let off = blocked(c, date)
+  let mut button = el("button", [text(day.to_string())]).attr("type", "button").attr("value", date).attr("tabindex", "-1").attr("aria-label", if off { label + " " + c.labels.unavailable } else { label })
+  // Keep unavailable days focusable, so that arrow keys can pass over them.
+  button = if off { button.attr("aria-disabled", "true") } else { button.on("click", c.action) }
+  if date == c.today { button = button.attr("aria-current", "date") }
+  if date == current { button = button.attr("data-ir-current", "") }
+  let last = if c.end.is_empty() { c.start } else { c.end }
+  let chosen = !c.start.is_empty() && date >= c.start && date <= last
+  let mut classes: Array[String] = []
+  if chosen && date == c.start { classes = classes.push("ir-start") }
+  if chosen && date == last { classes = classes.push("ir-end") }
+  let cell = el("td", [button]).attr("role", "gridcell").attr("aria-selected", chosen.to_string())
+  if classes.is_empty() { cell } else { cell.attr("class", classes.join(" ")) }
+}
+
+fn grid(c: Calendar, first: time.Date, year: Int, month: Int) -> Result[Array[Node], String] {
+  let length = time.days_in_month(year, month)?
+  // std.time counts from Monday = 1 to Sunday = 7.
+  let offset = first.weekday()? % 7
+  let mut dates: Array[String] = []
+  for day in 1..=length { dates = dates.push(c.month + "-" + day.to_string().pad_start(2, "0")) }
+  let current = if dates.contains(c.start) { c.start } else if dates.contains(c.today) { c.today } else { dates[0] }
+  let mut rows: Array[Node] = []
+  let mut cells: Array[Node] = []
+  // Always draw six weeks, so that the height does not change with the month.
+  for i in 0..<42 {
+    let day = i - offset
+    cells = cells.push(if day >= 0 && day < length { day_cell(c, dates[day], (c.labels.day)(year, month, day + 1), day + 1, current) } else { el("td", []) })
+    if i % 7 == 6 {
+      rows = rows.push(el("tr", cells))
+      cells = []
+    }
+  }
+  Ok(rows)
+}
+
+fn turn(c: Calendar, first: time.Date, months: Int, label: String, class_name: String) -> Node {
+  let button = el("button", []).attr("type", "button").attr("class", class_name).attr("aria-label", label)
+  let limit = if months < 0 { c.min } else { c.max }
+  match first.add_months(months) {
+    Ok(d) => {
+      let target = d.to_string().slice(0, 7).unwrap_or("")
+      let edge = limit.slice(0, 7).unwrap_or("")
+      let outside = !edge.is_empty() && (if months < 0 { target < edge } else { target > edge })
+      let node = button.attr("value", target).on("click", c.month_action)
+      if outside { node.attr("disabled", "") } else { node }
+    },
+    Err(_) => button.attr("disabled", ""),
+  }
+}
+
+fn body(c: Calendar) -> Result[Array[Node], String] {
+  let first = time.date(c.month + "-01")?
+  let parts = first.parts()?
+  let title = el("div", [text((c.labels.month)(parts.year, parts.month))]).attr("id", c.id + "-title").attr("class", "ir-month").attr("aria-live", "polite")
+  let head = el("div", [
+    turn(c, first, -1, c.labels.previous, "ir-turn ir-previous"),
+    title,
+    turn(c, first, 1, c.labels.next, "ir-turn ir-next"),
+  ]).attr("class", "ir-calendar-head")
+  let mut names: Array[Node] = []
+  for name in c.labels.weekdays { names = names.push(el("th", [text(name)]).attr("scope", "col")) }
+  let table = el("table", [el("thead", [el("tr", names)]), el("tbody", grid(c, first, parts.year, parts.month)?)]).attr("role", "grid").attr("aria-labelledby", c.id + "-title")
+  let table = if c.range { table.attr("aria-multiselectable", "true") } else { table }
+  let clear = if c.labels.clear.is_empty() || c.start.is_empty() { [] } else {
+    [el("button", [text(c.labels.clear)]).attr("type", "button").attr("class", "ir-button ir-secondary ir-quiet ir-small").attr("value", "").on("click", c.action)]
+  }
+  Ok([head, table].concat(clear))
+}
+
+/// Shows one month. An invalid month shows its text instead of a calendar.
+pub fn calendar(c: Calendar) -> Node {
+  let children = match body(c) {
+    Ok(nodes) => nodes,
+    Err(_) => [text(c.month)],
+  }
+  el("div", children).attr("id", c.id).attr("class", "ir-calendar")
+}
+
+/// A button that opens a calendar. Set Calendar.range to choose a period, and use
+/// pick_range to update it. The panel closes when the date or the period is complete.
+pub fn date_picker(f: Field, c: Calendar, placeholder: String) -> Node {
+  let panel = f.id + "-panel"
+  let complete = !c.start.is_empty() && (!c.range || !c.end.is_empty())
+  let shown = if c.start.is_empty() { placeholder } else if c.range {
+    date_label(c.labels, c.start) + " – " + (if c.end.is_empty() { "" } else { date_label(c.labels, c.end) })
+  } else { date_label(c.labels, c.start) }
+  let base = el("button", [text(shown)]).attr("type", "button").attr("class", if c.start.is_empty() { "ir-input ir-date ir-blank" } else { "ir-input ir-date" }).attr("role", "combobox").attr("popovertarget", panel).attr("aria-haspopup", "dialog").attr("aria-expanded", "false").attr("aria-controls", panel)
+  // The required attribute does not apply to buttons.
+  let named = decorate(Field { required: false, ..f }, base)
+  let button = if f.required { named.attr("aria-required", "true") } else { named }
+  let content = calendar(Calendar { action: f.action, ..c })
+  let popup = el("div", [content]).attr("id", panel).attr("class", "ir-panel ir-popover").attr("popover", "auto").attr("role", "dialog").attr("aria-label", f.label).attr("data-ir-complete", complete.to_string())
+  field(f, [label_for(f), el("div", [button, popup]).attr("class", "ir-picker")])
+}

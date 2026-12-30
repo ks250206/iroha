@@ -70,6 +70,8 @@ form { display: grid; gap: var(--ir-space-3) }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start }
 .stack { display: grid; gap: 18px; min-width: 0 }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
+.filters { align-items: end }
+.filters > .ir-field { width: min(330px, 100%) }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px }
 .person { display: flex; align-items: center; gap: 10px }
 #g-accordion { grid-column: 1 / -1 }
