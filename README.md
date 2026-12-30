@@ -104,3 +104,9 @@ scripts/check.sh
 ```
 
 既存の Chromium を使う場合は `CHROMIUM_PATH=/usr/bin/chromium scripts/check.sh` を実行します。CI ではライブラリとカタログの `shiki fmt --check`、`shiki check`、`shiki lint`、`shiki test` に続いて、生成した JavaScript を Playwright で操作し、axe-core で両テーマとエラー表示を検査します。
+
+## サーバーから届いた複数のエラー
+
+カタログの「サーバーの検証結果」で主催者と参加者を入力し、「エラー応答を試す」を押します。[アプリ側の例](examples/catalog/web/app.mjs) は固定の応答を渡します。実際の HTTP 通信はアプリが行い、応答中の `path`、`code`、`args` を [receive](examples/catalog/src/lib.shiki) に渡します。
+
+`/organizer/name` は入れ子、`/guests/0/name` は配列の先頭です。空のパスや対応する欄のないエラーはフォーム全体に表示します。同じ欄のメッセージは受信順にまとめ、入力を保って最初の不正な項目にフォーカスします。日英の切り替えで表示を更新し、編集時には前の応答を消します。
