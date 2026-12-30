@@ -1,0 +1,21 @@
+---
+title: チェックボックスとスイッチ
+description: はい・いいえの設定と、複数の項目を選ぶ入力欄
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="checkbox" />
+
+- `checkbox` は、送信するまで反映されない項目に使います。
+- `switch` は、切り替えた時点で反映される設定に使います。
+- `checkbox_group` は、いくつかの項目から複数を選びます。
+
+`checkbox` と `switch` は、文字列の `"true"` か `"false"` を渡します。`checkbox_group` は切り替えた項目の値を渡すので、`toggle_value` で配列を更新します。
+
+## API
+
+<Api names={["checkbox", "switch", "checkbox_group"]} />
+
+`f` の設定は、[テキスト入力の共通の設定](../text-field/#共通の設定)と同じです。項目が多いときは、絞り込みのできる[複数選択のコンボボックス](../combobox/#複数を選ぶ)を使います。

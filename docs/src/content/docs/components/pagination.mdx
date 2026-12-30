@@ -1,0 +1,25 @@
+---
+title: ページ送り
+description: 長い一覧をページに分けて移動する
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="pagination" />
+
+選んだページの番号を文字列で渡します。番号は 1 から始まります。離れたページは「…」にまとめ、最初と最後、現在の前後を残します。
+
+ページごとの行を取り出す処理はアプリで行います。
+
+## API
+
+<Api names={["pagination", "Pagination"]} />
+
+| フィールド | 説明 |
+| --- | --- |
+| `label` | ページ送り全体の名前です。読み上げに使います。 |
+| `page` | 現在のページです。 |
+| `pages` | 全体のページ数です。 |
+| `action` | 選んだページの番号を渡す操作名です。 |
+| `previous` / `next` | 前後へ移るボタンの文字です。 |

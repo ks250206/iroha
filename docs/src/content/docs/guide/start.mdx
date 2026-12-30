@@ -1,0 +1,104 @@
+---
+title: 導入
+description: Iroha を取得し、予約名を入力する画面をブラウザに表示する
+---
+
+予約名の入力欄を 1 つ表示するまでの手順です。
+
+[Shiki CLI 0.14.1](https://github.com/ks250206/shiki-lang/releases/tag/v0.14.1)、Node.js 24、Git、Bash を使います。
+
+:::note
+このガイドは `main` ブランチの内容です。v0.1.0 に含まれるのは、ボタン、1 行の入力欄、選択、チェックボックス、ダイアログだけです。
+:::
+
+## 1. Iroha を取得する
+
+作業用のフォルダーで Iroha を取得し、ブラウザ用のファイルを作ります。
+
+```sh
+git clone https://github.com/ks250206/iroha.git
+(cd iroha && npm run build)
+```
+
+## 2. アプリを作る
+
+Iroha の隣に `rooms` というアプリを作り、依存を追加します。Miyabi は、Iroha が使うものと同じコミットを指定します。
+
+```sh
+mkdir -p rooms/src rooms/public/host
+cd rooms
+cat > shiki.toml <<'TOML'
+[package]
+name = "rooms"
+version = "0.1.0"
+edition = "2026"
+TOML
+echo '// 画面の定義' > src/lib.shiki
+shiki add miyabi --git https://github.com/ks250206/miyabi.git --rev 7598594a7527dc8e26cd18bba9cf5b19bddb6cfd
+shiki add iroha --path ../iroha
+```
+
+`src/lib.shiki` を次の内容に置き換えます。
+
+```shiki title="src/lib.shiki"
+import iroha.{Field, text_field}
+import miyabi.{Node}
+
+pub fn view(name: String) -> Node {
+  let field = Field {
+    id: "booking-name", label: "予約名", action: "rename",
+    hint: "2文字以上", required: true, ..
+  }
+  text_field(field, name, "例）朝会")
+}
+```
+
+`Field` の最後の `..` は、書いていないフィールドに既定の値を使う書き方です。
+
+## 3. ブラウザにつなぐ
+
+`public/index.html` に保存します。
+
+```html title="public/index.html"
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>予約名</title>
+<link rel="stylesheet" href="./iroha.css">
+<main id="app" class="iroha" data-theme="light"></main>
+<script type="module">
+  import { view } from "./app.mjs";
+  import { signal, derived } from "./host/state.mjs";
+  import { mount } from "./host/iroha.mjs";
+
+  const name = signal("");
+  mount(document.querySelector("#app"), derived([name], view), (action, value) => {
+    if (action === "rename") name.set(value);
+  });
+</script>
+</html>
+```
+
+`mount` は Iroha のものを使います。Miyabi の `mount` に、キーボード操作やダイアログの開閉などを加えたものです。
+
+## 4. 表示する
+
+Shiki のコードを JavaScript に変換し、ブラウザ用のファイルを並べます。
+
+```sh
+shiki build src/lib.shiki --target js -o public/app.mjs
+cp ../iroha/dist/host/*.mjs public/host/
+cp ../iroha/styles/iroha.css public/
+npx --yes serve public
+```
+
+表示された URL を開くと、入力欄が表示されます。`file://` では JavaScript のモジュールを読み込めないため、HTTP で配信してください。
+
+Shiki のコードを変更したら、`shiki build` を実行し直してページを再読み込みします。
+
+## 次に読む
+
+- [値と操作の受け渡し](../values/)：入力した値をアプリで扱う方法
+- [入力の検証](../forms/)：エラーの表示
+- [カタログ](../../catalog/)：全部品を使った会議室予約の画面

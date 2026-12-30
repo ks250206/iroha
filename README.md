@@ -1,5 +1,7 @@
 # Iroha（いろは）
 
+[公式ガイド](https://ks250206.github.io/iroha/) · [カタログを触る](https://ks250206.github.io/iroha/catalog/) · [Miyabi のガイド](https://ks250206.github.io/miyabi/)
+
 [Shiki](https://github.com/ks250206/shiki-lang) Edition 2026 と [Miyabi](https://github.com/ks250206/miyabi) で使える UI 部品集です。入力、データ表示、ナビゲーション、通知の部品と、ライト・ダークのテーマを備えています。会議室の予約を例に全部品を操作できる、日英対応のカタログも同梱しています。
 
 ![日本語のライトテーマで通常・無効・送信中・エラーを比較](docs/catalog.png)
@@ -87,6 +89,8 @@ cp ../iroha/styles/iroha.css public/
 
 ## 部品とテーマ
 
+[公式ガイド](https://ks250206.github.io/iroha/)では、部品ごとにページ上で動かしながら、コードと設定を確認できます。
+
 ### 入力
 
 | Shiki API | 動作 |
@@ -165,6 +169,18 @@ scripts/check.sh
 ```
 
 既存の Chromium を使う場合は `CHROMIUM_PATH=/usr/bin/chromium scripts/check.sh` を実行します。CI ではライブラリとカタログの `shiki fmt --check`、`shiki check`、`shiki lint`、`shiki test` に続いて、生成した JavaScript を Playwright で操作し、axe-core で両テーマとエラー表示を検査します。
+
+### ガイドを編集する
+
+ガイドは [docs](docs) にあります。実演の Shiki コードは `docs/demos/src`、本文は `docs/src/content/docs` です。`main` に入ると GitHub Pages へ公開します。
+
+```sh
+cd docs
+npm ci
+npm run dev
+```
+
+公開と同じ状態は `SHIKI_BASE=/iroha/ npm run build` と `SHIKI_BASE=/iroha/ npm test` で検査します。リンク切れ、説明のないフィールド、実演の起動、明暗両テーマのアクセシビリティを調べます。
 
 ## サーバーから届いた複数のエラー
 

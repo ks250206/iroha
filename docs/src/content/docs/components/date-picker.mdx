@@ -1,0 +1,75 @@
+---
+title: 日付と期間
+description: カレンダーから日付か期間を選ぶ入力欄
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+## 日付を選ぶ
+
+<Demo name="date_picker" />
+
+日付は `"2026-04-08"`、月は `"2026-04"` の形の文字列です。空文字は未選択を表します。
+
+表示する月もアプリが持ちます。前後の月へ移ると、`month_action` に移動先の月を渡します。
+
+## 期間を選ぶ
+
+<Demo name="date_range" />
+
+`range: true` を指定し、受け取った日付を `pick_range` に渡します。1 回目に選んだ日が開始日、2 回目が終了日です。先に後ろの日を選んでも、順番を入れ替えます。間に選べない日を含むときは、その日から選び直します。
+
+パネルは、日付か期間が決まると閉じます。
+
+## ページの中に表示する
+
+<Demo name="calendar" />
+
+`calendar` は、同じカレンダーをパネルに入れずに表示します。選んだ日付は `action` に渡します。
+
+## キーボード操作
+
+| キー | 動作 |
+| --- | --- |
+| <kbd>←</kbd> <kbd>→</kbd> | 前後の日へ移ります。月の端では隣の月へ続きます。 |
+| <kbd>↑</kbd> <kbd>↓</kbd> | 前後の週へ移ります。 |
+| <kbd>Home</kbd> <kbd>End</kbd> | 週の最初と最後へ移ります。 |
+| <kbd>PageUp</kbd> <kbd>PageDown</kbd> | 前後の月へ移ります。 |
+| <kbd>Enter</kbd> | 日付を選びます。 |
+| <kbd>Esc</kbd> | パネルを閉じます。 |
+
+選べない日にもフォーカスは移りますが、選ぶことはできません。
+
+## API
+
+<Api names={["date_picker", "calendar", "pick_range", "Calendar"]} />
+
+| フィールド | 説明 |
+| --- | --- |
+| `id` | ページ内で一意な ID です。`Field` の `id` とは別の名前にします。 |
+| `month` | 表示する月です。 |
+| `start` | 選んだ日付、または期間の開始日です。 |
+| `end` | 期間の終了日です。 |
+| `range` | 期間を選びます。 |
+| `min` / `max` | 選べる最初と最後の日です。範囲の外にある月へは移れません。 |
+| `unavailable` | 選べない日の配列です。 |
+| `today` | 今日の日付です。印を付けます。 |
+| `action` | 選んだ日付を渡す操作名です。`date_picker` では `Field` の `action` を使います。 |
+| `month_action` | 移動先の月を渡す操作名です。 |
+| `labels` | カレンダーの文言です。 |
+
+## 文言と言語
+
+<Api names={["japanese_calendar", "english_calendar", "CalendarLabels"]} />
+
+日本語と英語は用意してあります。ほかの言語では、`CalendarLabels` を組み立てて渡します。
+
+| フィールド | 説明 |
+| --- | --- |
+| `month` | 年と月から見出しを作る関数です。 |
+| `day` | 年、月、日から表示を作る関数です。読み上げと、入力欄の表示に使います。 |
+| `weekdays` | 日曜日から始まる 7 つの短い名前です。 |
+| `previous` / `next` | 月を移るボタンの名前です。 |
+| `clear` | 選択を消すボタンの名前です。空文字にするとボタンを表示しません。 |
+| `unavailable` | 選べない日の読み上げに添える文です。 |

@@ -1,0 +1,35 @@
+---
+title: サーバー側での HTML 生成
+description: ブラウザで動かす前に、同じ画面を HTML として出力する
+---
+
+
+Iroha の部品は、Miyabi の `render_html` で HTML にできます。ブラウザの準備ができる前から、内容を表示できます。このガイドの実演も、サイトを作るときに同じ方法で HTML にしています。
+
+```shiki
+import miyabi
+
+/// ブラウザで使うものと同じ view を HTML にする
+pub fn page(m: Model) -> Result[String, String] {
+  miyabi.render_html(view(m))
+}
+```
+
+返した HTML を、`iroha` クラスを付けた要素の中に入れます。テキストと属性の値は `render_html` がエスケープします。
+
+```html
+<link rel="stylesheet" href="./iroha.css">
+<main id="app" class="iroha"><!-- ここに HTML --></main>
+```
+
+## ブラウザで引き継ぐ
+
+HTML だけでは、操作は届きません。同じ要素に `mount` すると、生成済みの内容を置き換えて、操作できる画面にします。サーバーとブラウザで同じ状態を使えば、見た目は変わりません。
+
+次の動作には `mount` が必要です。
+
+- ダイアログの表示とトースト
+- メニューやパネルの表示、候補の絞り込み、カレンダーのキー操作
+- `file_field` の `accept` と `multiple`
+
+使える要素と属性の範囲は、[Miyabi のガイド](https://ks250206.github.io/miyabi/guide/ssr/)にあります。

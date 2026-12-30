@@ -1,0 +1,27 @@
+import iroha.{Field, Calendar, date_picker, japanese_calendar}
+import miyabi.{Node}
+
+pub struct Model {
+  pub date: String = "",
+  pub month: String = "2026-04",
+}
+
+pub fn initial() -> Model { Model { .. } }
+
+pub fn update(m: Model, action: String, value: String) -> Model {
+  match action {
+    "date" => Model { date: value, ..m },
+    "month" => Model { month: value, ..m },
+    _ => m,
+  }
+}
+
+pub fn view(m: Model) -> Node {
+  let field = Field { id: "date", label: "利用日", action: "date", .. }
+  let calendar = Calendar {
+    id: "date-calendar", month: m.month, month_action: "month", labels: japanese_calendar(),
+    start: m.date, today: "2026-04-08", min: "2026-04-08", max: "2026-06-30",
+    unavailable: ["2026-04-11", "2026-04-18", "2026-04-29"], ..
+  }
+  date_picker(field, calendar, "日付を選択")
+}

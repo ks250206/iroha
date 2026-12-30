@@ -1,0 +1,16 @@
+import iroha.{Card, Tone, card, stat}
+import miyabi.{Node, el}
+
+pub fn initial() -> Int { 9 }
+
+pub fn update(count: Int, _action: String, _value: String) -> Int { count }
+
+pub fn view(count: Int) -> Node {
+  card(Card { title: "今月の予約", description: "4月1日から30日まで", .. }, [
+    el("div", [
+      stat("予約", count.to_string(), "先月より2件増", Tone.Success),
+      stat("参加者の合計", "74", "", Tone.Neutral),
+      stat("承認待ち", "3", "確認が必要です", Tone.Warning),
+    ]).attr("class", "columns"),
+  ])
+}

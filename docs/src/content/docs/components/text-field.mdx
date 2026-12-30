@@ -1,0 +1,46 @@
+---
+title: テキスト入力
+description: 1 行、複数行、メールや時刻、数値の入力欄
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="text_field" />
+
+どの入力欄も、文字を打つたびに現在の文字列を渡します。アプリはその値を保存し、次の描画で渡し直します。
+
+- `text_field` は 1 行の文字列、`text_area` は複数行の文字列です。
+- `input_field` は、`InputKind` に応じたブラウザ標準の入力欄です。`Email` や `Tel` を選ぶと、スマートフォンでは入力に合ったキーボードが開きます。`Date` と `Time` では `placeholder` を表示しません。カレンダーで選べない日を示すときは、[日付と期間](../date-picker/)を使います。
+- `number_field` の値も文字列です。入力途中の空欄や `-` も受け取れます。
+
+## 共通の設定
+
+入力部品はどれも `Field` を最初の引数に取ります。
+
+<Api names={["Field", "field_error"]} />
+
+| フィールド | 説明 |
+| --- | --- |
+| `id` | ページ内で一意な ID です。ラベル、説明、エラーの関連付けにも使います。 |
+| `label` | 見出しになるラベルです。 |
+| `action` | 値が変わったときに渡す操作名です。 |
+| `hint` | 入力欄の下に出す説明です。 |
+| `error` | エラーの文です。空でなければ赤い枠と一緒に表示し、読み上げソフトにも伝えます。 |
+| `disabled` | 操作できない状態にします。 |
+| `required` | 必須の印を付けます。 |
+| `autocomplete` | ブラウザの自動入力の種類です。`"email"` や `"name"` などを指定します。 |
+
+`field_error` は、エラーだけを自分で配置するときに使います。入力部品は `error` から自動で呼び出します。
+
+## API
+
+<Api names={["text_field", "input_field", "InputKind", "text_area", "number_field", "Bounds"]} />
+
+`Bounds` は[スライダー](../slider/)と共通です。
+
+| フィールド | 説明 |
+| --- | --- |
+| `min` / `max` | 増減ボタンで選べる範囲です。手で打った値は範囲を外れることがあるため、アプリでも検証します。 |
+| `step` | 1 回の増減で変わる量です。 |
+| `unit` | 値の後ろに出す単位です。 |

@@ -1,0 +1,19 @@
+---
+title: 選択
+description: 決まった選択肢から 1 つを選ぶ入力欄
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="select" />
+
+選択肢は、値と表示名の組の配列です。変更すると値だけを渡します。未選択の状態を作るときは、先頭に空文字の選択肢を置きます。
+
+選択肢が多いときは、文字で絞り込める[コンボボックス](../combobox/)を使います。2〜5 個程度なら、一覧で見える[ラジオボタン](../radio/)が向いています。
+
+## API
+
+<Api names={["select"]} />
+
+`f` の設定は、[テキスト入力の共通の設定](../text-field/#共通の設定)と同じです。

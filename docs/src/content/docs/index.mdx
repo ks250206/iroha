@@ -1,0 +1,61 @@
+---
+title: Iroha 公式ガイド
+description: Shiki と Miyabi で使う UI 部品集。会議室予約の画面を例に、すべての部品をページ上で試せます。
+template: splash
+hero:
+  title: 'Iroha <span>いろは</span>'
+  tagline: Shiki で画面を組み立てる UI 部品集です。入力、表、ダイアログなどの部品を、キーボード操作と明暗のテーマに対応した状態で使えます。
+  image:
+    html: '<img src="./pattern.svg" width="480" height="240" alt="" />'
+  actions:
+    - text: 導入する
+      link: ./guide/start/
+      icon: right-arrow
+    - text: カタログを触る
+      link: ./catalog/
+      variant: secondary
+---
+
+import Demo from '~/Demo.astro'
+
+## 動かして確かめる
+
+下の部品は、このガイドに載せた Shiki のコードで動いています。
+
+<div class="showcase">
+<div>
+
+### [期間の選択](./components/date-picker/#期間を選ぶ)
+
+<Demo name="date_range" code={false} />
+</div>
+<div>
+
+### [複数選択](./components/combobox/#複数を選ぶ)
+
+<Demo name="multi_combobox" code={false} />
+</div>
+<div>
+
+### [行を選べる表](./components/table/)
+
+<Demo name="table" code={false} />
+</div>
+<div>
+
+### [入力の検証](./guide/forms/)
+
+<Demo name="form" code={false} />
+</div>
+</div>
+
+## 部品を探す
+
+- **入力**：[ボタン](./components/button/)、[テキスト](./components/text-field/)、[選択](./components/select/)、[コンボボックス](./components/combobox/)、[チェックボックスとスイッチ](./components/checkbox/)、[ラジオボタン](./components/radio/)、[スライダー](./components/slider/)、[日付と期間](./components/date-picker/)、[ファイル](./components/file-field/)
+- **データ表示**：[カードと統計](./components/card/)、[バッジとアバター](./components/badge/)、[表](./components/table/)、[進捗](./components/progress/)、[空の状態](./components/empty-state/)
+- **ナビゲーション**：[タブ](./components/tabs/)、[アコーディオン](./components/accordion/)、[パンくずリスト](./components/breadcrumb/)、[ページ送り](./components/pagination/)、[手順](./components/steps/)
+- **通知と重ね表示**：[お知らせ](./components/alert/)、[トースト](./components/toasts/)、[ダイアログ](./components/dialog/)、[確認](./components/confirm/)、[メニュー](./components/menu/)、[ポップオーバー](./components/popover/)、[ツールチップ](./components/tooltip/)
+
+## 関連するガイド
+
+[Miyabi](https://ks250206.github.io/miyabi/) は、Iroha の土台になる画面更新のライブラリです。Shiki の文法は [Shiki のガイド](https://ks250206.github.io/shiki-lang/)にあります。

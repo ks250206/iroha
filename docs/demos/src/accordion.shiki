@@ -1,0 +1,14 @@
+import iroha.{Section, accordion}
+import miyabi.{Node, text}
+
+pub fn initial() -> Int { 0 }
+
+pub fn update(model: Int, _action: String, _value: String) -> Int { model }
+
+pub fn view(_model: Int) -> Node {
+  accordion("faq", [
+    Section { title: "いつまで取り消せますか？", content: [text("開始の1時間前まで取り消せます。")], open: true },
+    Section { title: "延長できますか？", content: [text("次の予約がなければ、30分ずつ延長できます。")], .. },
+    Section { title: "飲食はできますか？", content: [text("ふた付きの飲み物だけ持ち込めます。")], .. },
+  ])
+}

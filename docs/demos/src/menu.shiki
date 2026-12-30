@@ -1,0 +1,20 @@
+import iroha.{Menu, MenuItem, menu}
+import miyabi.{Node, el, text}
+
+pub fn initial() -> String { "" }
+
+pub fn update(last: String, action: String, value: String) -> String {
+  if action == "row" { value } else { last }
+}
+
+pub fn view(last: String) -> Node {
+  el("div", [
+    menu(Menu { id: "row-menu", label: "操作", action: "row", accessible_label: "朝会の操作", .. }, [
+      MenuItem { value: "detail", label: "詳細を見る", .. },
+      MenuItem { value: "copy", label: "複製", .. },
+      MenuItem { value: "approve", label: "承認", disabled: true, .. },
+      MenuItem { value: "cancel", label: "予約を取り消す", danger: true, separated: true, .. },
+    ]),
+    el("span", [text(if last.is_empty() { "未選択" } else { "選んだ値：" + last })]).attr("role", "status"),
+  ]).attr("class", "row")
+}

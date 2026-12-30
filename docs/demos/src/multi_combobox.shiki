@@ -1,0 +1,14 @@
+import iroha.{Field, multi_combobox, toggle_value}
+import miyabi.{Node}
+
+pub fn initial() -> Array[String] { ["ren", "mina"] }
+
+pub fn update(guests: Array[String], action: String, value: String) -> Array[String] {
+  if action == "guests" { toggle_value(guests, value) } else { guests }
+}
+
+pub fn view(guests: Array[String]) -> Node {
+  let field = Field { id: "guests", label: "参加者", action: "guests", .. }
+  let people = [("aoi", "佐藤 葵"), ("ren", "高橋 蓮"), ("mina", "Mina Park"), ("alex", "Alex Chen"), ("yui", "田中 結衣")]
+  multi_combobox(field, guests, people, "名前で検索して追加", "該当する人がいません", "外す：")
+}

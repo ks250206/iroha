@@ -1,0 +1,10 @@
+import iroha.{Button, button, tooltip}
+import miyabi.{Node}
+
+pub fn initial() -> Int { 0 }
+
+pub fn update(model: Int, _action: String, _value: String) -> Int { model }
+
+pub fn view(_model: Int) -> Node {
+  tooltip("export-tip", "表示中の予約だけを CSV に書き出します", button(Button { label: "書き出し", secondary: true, .. }))
+}

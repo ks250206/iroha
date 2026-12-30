@@ -1,0 +1,41 @@
+---
+title: ファイル選択
+description: クリックかドロップでファイルを選ぶ入力欄
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="file_field" />
+
+選んだファイルの名前を、改行区切りで渡します。一覧はアプリが `files` に渡した内容を表示します。ファイルを外すボタンは、`Attachment` の `id` を渡します。
+
+## ファイルの中身を読む
+
+中身は Shiki ではなく、ブラウザ側で読みます。`mount` に渡す関数の 4 番目の引数がイベントです。
+
+```js
+mount(root, screen, (action, value, key, event) => {
+  if (action === "add") upload([...event.currentTarget.files]);
+  model.set(update(model.get(), action, value));
+});
+```
+
+`upload` は、アプリで用意する送信処理です。
+
+ドロップでは、`accept` に合わない種類のファイルも届くことがあります。種類と大きさは、アプリとサーバーでも確認してください。
+
+## API
+
+<Api names={["file_field", "FileInput", "Attachment"]} />
+
+| `FileInput` のフィールド | 説明 |
+| --- | --- |
+| `prompt` | 枠の中に出す案内です。 |
+| `accept` | 選べる種類です。`".csv,image/*"` のように書きます。 |
+| `multiple` | 複数のファイルを選べるようにします。 |
+| `files` | 表示するファイルの一覧です。 |
+| `remove_action` | 外すボタンの操作名です。空ならボタンを出しません。 |
+| `remove_label` | 外すボタンの読み上げに使います。後ろにファイル名が続きます。 |
+
+`Attachment` の `id` は一覧の中で一意にします。`name` はファイル名、`note` は大きさや進み具合などの補足です。

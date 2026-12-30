@@ -1,0 +1,28 @@
+---
+title: 確認ダイアログ
+description: 取り消しや削除の前に、実行してよいかを尋ねる
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="confirm" />
+
+最初のフォーカスはキャンセル側に置きます。そのまま <kbd>Enter</kbd> を押しても実行されません。<kbd>Esc</kbd> もキャンセルとして扱います。
+
+`message` には、何が起きるかと、元に戻せるかを書きます。ボタンは「はい」ではなく「取り消す」のように、動作そのものを書きます。
+
+## API
+
+<Api names={["confirm", "Confirm"]} />
+
+| フィールド | 説明 |
+| --- | --- |
+| `id` | ページ内で一意な ID です。 |
+| `title` | 尋ねる文です。 |
+| `message` | 結果の説明です。 |
+| `open` | 開いているかどうかです。 |
+| `confirm_label` / `confirm_action` | 実行するボタンの文字と操作名です。 |
+| `cancel_label` / `cancel_action` | やめるボタンの文字と操作名です。 |
+| `danger` | 実行するボタンを赤くします。既定は `true` です。 |
+| `busy` | 実行中の状態です。二重の操作を防ぎます。 |

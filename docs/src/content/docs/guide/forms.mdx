@@ -1,0 +1,46 @@
+---
+title: 入力の検証
+description: エラーの表示と、最初の不正な項目へのフォーカス
+---
+
+import Demo from '~/Demo.astro'
+
+<Demo name="form" />
+
+空のまま「予約する」を押すと、項目ごとにエラーを表示し、最初の不正な項目へ移ります。
+
+## エラーを表示する
+
+検証の結果を `Field` の `error` に渡します。部品は赤い枠を付け、文を入力欄と関連付けて、読み上げソフトに伝えます。
+
+最初からエラーを出すと、まだ入力していない人を急かします。上の例では、一度送信するまで `checked` を `false` にして隠しています。
+
+フォームには `novalidate` を付けます。付けないと、ブラウザ標準の検証が先に働き、送信の操作が届きません。
+
+## 最初のエラーへ移る
+
+`focusInvalid` は、渡した範囲にある最初の不正な項目へフォーカスを移します。
+
+```js
+import { mount, focusInvalid } from "./host/iroha.mjs";
+
+mount(root, screen, (action, value, key, event) => {
+  model.set(update(model.get(), action, value));
+  if (action === "submit") {
+    const form = event.currentTarget;
+    queueMicrotask(() => focusInvalid(form));
+  }
+});
+```
+
+画面はこの関数が終わった後に更新されます。`queueMicrotask` で更新を待ってから移します。
+
+## 送信中の状態
+
+サーバーの応答を待つ間は、ボタンの `busy` を `true` にします。入力欄も変更させたくないときは、`Field` の `disabled` を使います。
+
+## サーバーから届いたエラー
+
+項目ごとのエラーが応答に含まれるときは、状態に保存して `error` に渡します。どの項目にも当てはまらないエラーは、フォームの上に [`alert`](../../components/alert/) で表示します。
+
+検証の規則をまとめて書くときは、[Kensa](https://github.com/ks250206/kensa) を使えます。[カタログのコード](https://github.com/ks250206/iroha/blob/main/examples/catalog/src/lib.shiki)に、入れ子の項目と配列のエラーを日英で表示する例があります。

@@ -1,0 +1,30 @@
+import iroha.{Field, checkbox, switch, checkbox_group, toggle_value}
+import miyabi.{Node, el}
+
+pub struct Model {
+  pub agreed: Bool = false,
+  pub remind: Bool = true,
+  pub tools: Array[String] = ["display"],
+}
+
+pub fn initial() -> Model { Model { .. } }
+
+pub fn update(m: Model, action: String, value: String) -> Model {
+  match action {
+    "agree" => Model { agreed: value == "true", ..m },
+    "remind" => Model { remind: value == "true", ..m },
+    "tools" => Model { tools: toggle_value(m.tools, value), ..m },
+    _ => m,
+  }
+}
+
+pub fn view(m: Model) -> Node {
+  let agree = Field { id: "agree", label: "利用規約に同意する", action: "agree", required: true, .. }
+  let remind = Field { id: "remind", label: "開始前に通知する", action: "remind", .. }
+  let tools = Field { id: "tools", label: "使う設備", action: "tools", .. }
+  el("div", [
+    checkbox(agree, m.agreed),
+    switch(remind, m.remind),
+    checkbox_group(tools, m.tools, [("display", "モニター"), ("board", "ホワイトボード"), ("mic", "マイク")]),
+  ]).attr("class", "stack")
+}

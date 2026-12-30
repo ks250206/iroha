@@ -1,0 +1,13 @@
+import iroha.{Field, select}
+import miyabi.{Node}
+
+pub fn initial() -> String { "" }
+
+pub fn update(room: String, action: String, value: String) -> String {
+  if action == "room" { value } else { room }
+}
+
+pub fn view(room: String) -> Node {
+  let field = Field { id: "room", label: "会議室", action: "room", required: true, .. }
+  select(field, room, [("", "選んでください"), ("sakura", "桜（8人）"), ("fuji", "藤（12人）"), ("kaede", "楓（4人）")])
+}

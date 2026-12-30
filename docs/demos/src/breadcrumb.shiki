@@ -1,0 +1,10 @@
+import iroha.{breadcrumb}
+import miyabi.{Node}
+
+pub fn initial() -> Int { 0 }
+
+pub fn update(model: Int, _action: String, _value: String) -> Int { model }
+
+pub fn view(_model: Int) -> Node {
+  breadcrumb("現在の場所", [("#home", "ホーム"), ("#rooms", "会議室"), ("#sakura", "桜の間")])
+}

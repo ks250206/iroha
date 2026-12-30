@@ -1,0 +1,23 @@
+---
+title: ポップオーバー
+description: ボタンの下に任意の内容を開く
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="popover" />
+
+絞り込みの条件や、補足の設定などに使います。外側を押すか <kbd>Esc</kbd> で閉じます。後ろのページは操作できるままなので、必ず答えてほしい内容には[ダイアログ](../dialog/)を使います。
+
+中のボタンで閉じたいときは、`closes_popover` に同じ `id` とボタンを渡します。ボタンの `action` もそのまま届きます。送信ボタンには使えません。
+
+## API
+
+<Api names={["popover", "Popover", "closes_popover"]} />
+
+| フィールド | 説明 |
+| --- | --- |
+| `id` | ページ内で一意な ID です。 |
+| `label` | ボタンの文字です。 |
+| `small` | ボタンの高さを抑えます。 |

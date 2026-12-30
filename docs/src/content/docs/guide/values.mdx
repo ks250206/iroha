@@ -1,0 +1,76 @@
+---
+title: 値と操作の受け渡し
+description: Iroha の部品とアプリの役割分担
+---
+
+import Demo from '~/Demo.astro'
+
+Iroha の部品は、値を受け取って画面の部品を返す Shiki の関数です。入力された値を部品の中には保存しません。
+
+<Demo name="tabs" />
+
+## 3 つの関数で動かす
+
+このガイドの実演は、どれも同じ形です。
+
+| 関数 | 役割 |
+| --- | --- |
+| `initial` | 最初の状態を返します。 |
+| `view` | 状態から画面を組み立てます。 |
+| `update` | 届いた操作と値から、次の状態を作ります。 |
+
+ブラウザ側では、これらを Miyabi の `signal` とつなぎます。
+
+```js
+const model = signal(initial());
+mount(root, derived([model], view), (action, value) => {
+  model.set(update(model.get(), action, value));
+});
+```
+
+1. 部品の `action` に、`"tab"` のような操作名を付けます。
+2. タブを選ぶと、`mount` に渡した関数へ操作名 `"tab"` と値 `"tools"` が届きます。
+3. `update` が新しい状態を返し、`view` が画面を組み立て直します。Miyabi は変わった部分だけを更新します。
+
+実演の下の行には、実際に届いた操作名と値を表示しています。
+
+## 値は文字列で届く
+
+操作の値はすべて文字列です。数値やはい・いいえの値は、`update` の中で変換します。
+
+| 部品 | 届く値 |
+| --- | --- |
+| 文字の入力欄 | 入力中の文字列 |
+| `checkbox`、`switch` | `"true"` か `"false"` |
+| `slider`、`pagination` | 整数の文字列 |
+| `checkbox_group`、`multi_combobox` | 切り替えた項目の値 1 つ |
+| `date_picker` | `"2026-04-08"` の形の日付。消したときは空文字 |
+| `button` | 空文字 |
+
+## 部品が持つ状態
+
+次の状態は、アプリで管理する必要がありません。
+
+- メニュー、ポップオーバー、日付のパネル、候補の一覧の開閉
+- アコーディオンの開閉
+- コンボボックスで打ちかけの文字
+
+ダイアログの開閉と、トーストの一覧、カレンダーに表示する月は、アプリが持ちます。
+
+## ID の付け方
+
+`id` は、ページ内で一意にします。部品は、渡した ID に次の文字を付けた名前も使います。
+
+| 部品 | 付ける文字 |
+| --- | --- |
+| 入力部品 | `-hint`、`-error`、`-list`、`-panel`、`-option-番号`、`-番号` |
+| `Tabs` | `-tab-`、`-panel-` |
+| `Menu` | `-menu` |
+| `Popover` | `-panel` |
+| `Calendar`、`Dialog` | `-title` |
+| `Confirm` | `-title`、`-message`、`-cancel` |
+| `Table` | `-select-番号`、`-name-番号` |
+
+## 実演のコードについて
+
+`row`、`stack`、`columns` は、このガイドで部品を並べるための CSS クラスです。Iroha には含まれません。

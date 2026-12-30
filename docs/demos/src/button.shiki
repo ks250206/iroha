@@ -1,0 +1,25 @@
+import iroha.{Button, button}
+import miyabi.{Node, el, text}
+
+pub fn initial() -> Int { 0 }
+
+pub fn update(count: Int, action: String, _value: String) -> Int {
+  if action == "press" { count + 1 } else { count }
+}
+
+pub fn view(count: Int) -> Node {
+  el("div", [
+    el("div", [
+      button(Button { label: "保存", action: "press", .. }),
+      button(Button { label: "下書き", action: "press", secondary: true, .. }),
+      button(Button { label: "あとで", action: "press", quiet: true, .. }),
+      button(Button { label: "削除", action: "press", danger: true, .. }),
+      button(Button { label: "編集", action: "press", secondary: true, small: true, .. }),
+    ]).attr("class", "row"),
+    el("div", [
+      button(Button { label: "保存", disabled: true, .. }),
+      button(Button { label: "保存中", busy: true, .. }),
+    ]).attr("class", "row"),
+    el("p", [text(count.to_string() + "回押しました")]).attr("role", "status"),
+  ]).attr("class", "stack")
+}

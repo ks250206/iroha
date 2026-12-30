@@ -1,0 +1,40 @@
+import iroha.{Alert, Button, Field, Tone, alert, button, select, text_field}
+import miyabi.{Node, el, when}
+
+pub struct Model {
+  pub title: String = "",
+  pub room: String = "",
+  /// Errors stay hidden until the first submission.
+  pub checked: Bool = false,
+  pub saved: Bool = false,
+}
+
+pub fn initial() -> Model { Model { .. } }
+
+pub fn title_error(m: Model) -> String {
+  if m.title.trim().len() < 2 { "予約名は2文字以上で入力してください" } else { "" }
+}
+
+pub fn room_error(m: Model) -> String {
+  if m.room.is_empty() { "会議室を選んでください" } else { "" }
+}
+
+pub fn update(m: Model, action: String, value: String) -> Model {
+  match action {
+    "title" => Model { title: value, saved: false, ..m },
+    "room" => Model { room: value, saved: false, ..m },
+    "submit" => Model { checked: true, saved: title_error(m).is_empty() && room_error(m).is_empty(), ..m },
+    _ => m,
+  }
+}
+
+pub fn view(m: Model) -> Node {
+  let shown = fn(error: String) { if m.checked { error } else { "" } }
+  let title = Field { id: "form-title", label: "予約名", action: "title", required: true, error: shown(title_error(m)), .. }
+  let room = Field { id: "form-room", label: "会議室", action: "room", required: true, error: shown(room_error(m)), .. }
+  el("form", [
+    text_field(title, m.title, "例）朝会"),
+    select(room, m.room, [("", "選んでください"), ("sakura", "桜"), ("fuji", "藤")]),
+    button(Button { label: "予約する", submit: true, .. }),
+  ].concat(when(m.saved, alert(Alert { title: "予約しました", tone: Tone.Success, .. })))).attr("class", "stack").attr("novalidate", "").on("submit.prevent", "submit")
+}

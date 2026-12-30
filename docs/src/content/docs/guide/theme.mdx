@@ -1,0 +1,59 @@
+---
+title: テーマ
+description: ライトとダークの切り替え、色や余白の変更
+---
+
+
+## ライトとダーク
+
+部品を囲む要素に `iroha` クラスを付けます。`data-theme="dark"` を加えると、暗い配色になります。
+
+```html
+<main id="app" class="iroha" data-theme="dark"></main>
+```
+
+OS の設定に合わせるときは、読み込み時と変更時に属性を設定します。
+
+```js
+const dark = matchMedia("(prefers-color-scheme: dark)");
+const apply = () => { app.dataset.theme = dark.matches ? "dark" : "light"; };
+dark.addEventListener("change", apply);
+apply();
+```
+
+## 色や余白を変える
+
+見た目は CSS 変数で決まります。`iroha.css` より後に読み込む CSS で上書きします。
+
+```css
+.iroha {
+  --ir-accent: #1c675e;
+  --ir-hover: #134d46;
+  --ir-focus: #1c675e;
+  --ir-radius: 4px;
+}
+.iroha[data-theme="dark"] {
+  --ir-accent: #7fd6bf;
+  --ir-hover: #a2e4d2;
+  --ir-on-accent: #07332c;
+  --ir-focus: #7fd6bf;
+}
+```
+
+ダークテーマは別の値を使うので、色を変えるときは両方に書きます。
+
+| 変数 | 内容 |
+| --- | --- |
+| `--ir-accent` / `--ir-hover` / `--ir-on-accent` | 主な色、ポインターを重ねたときの色、その上の文字色 |
+| `--ir-bg` / `--ir-panel` / `--ir-subtle` | ページ、枠、淡い塗りの背景色 |
+| `--ir-text` / `--ir-muted` | 本文と補足の文字色 |
+| `--ir-border` / `--ir-line` | 入力欄の枠と、区切り線の色 |
+| `--ir-error` / `--ir-success` / `--ir-warning` | 状態を示す色 |
+| `--ir-focus` / `--ir-outline` / `--ir-offset` | フォーカスの色、線、隙間 |
+| `--ir-font` / `--ir-size` / `--ir-small` / `--ir-heading` | 書体と文字の大きさ |
+| `--ir-space-1` 〜 `--ir-space-4` | 余白。1 が最も狭く、4 が最も広い |
+| `--ir-radius` / `--ir-height` | 角の丸みと、ボタンや入力欄の高さ |
+
+色を変えた後は、文字と背景の明るさの差が十分かを両方のテーマで確認してください。
+
+すべての変数と既定の値は [iroha.css](https://github.com/ks250206/iroha/blob/main/styles/iroha.css) の先頭にあります。

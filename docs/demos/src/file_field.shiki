@@ -1,0 +1,36 @@
+import iroha.{Field, FileInput, Attachment, file_field}
+import miyabi.{Node}
+
+pub struct Model {
+  pub files: Array[Attachment] = [],
+  pub serial: Int = 0,
+}
+
+pub fn initial() -> Model { Model { .. } }
+
+fn add(m: Model, names: String) -> Model {
+  let mut files = m.files
+  let mut serial = m.serial
+  for name in names.split("\n") {
+    if name.is_empty() { continue }
+    serial += 1
+    files = files.push(Attachment { id: serial.to_string(), name, .. })
+  }
+  Model { files, serial }
+}
+
+pub fn update(m: Model, action: String, value: String) -> Model {
+  match action {
+    "add" => add(m, value),
+    "remove" => Model { files: m.files.iter().filter(fn(f: Attachment) { f.id != value }).collect(), ..m },
+    _ => m,
+  }
+}
+
+pub fn view(m: Model) -> Node {
+  let field = Field { id: "files", label: "資料", action: "add", hint: "この見本では送信しません", .. }
+  file_field(field, FileInput {
+    prompt: "クリックして選ぶか、ここにドロップ", accept: ".pdf,.csv,image/*", multiple: true,
+    files: m.files, remove_action: "remove", remove_label: "外す：",
+  })
+}

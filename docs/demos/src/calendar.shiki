@@ -1,0 +1,24 @@
+import iroha.{Calendar, calendar, english_calendar}
+import miyabi.{Node}
+
+pub struct Model {
+  pub date: String = "2026-04-08",
+  pub month: String = "2026-04",
+}
+
+pub fn initial() -> Model { Model { .. } }
+
+pub fn update(m: Model, action: String, value: String) -> Model {
+  match action {
+    "pick" => Model { date: value, ..m },
+    "month" => Model { month: value, ..m },
+    _ => m,
+  }
+}
+
+pub fn view(m: Model) -> Node {
+  calendar(Calendar {
+    id: "inline-calendar", month: m.month, start: m.date, action: "pick",
+    month_action: "month", labels: english_calendar(), ..
+  })
+}

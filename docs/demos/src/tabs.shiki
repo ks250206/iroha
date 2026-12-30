@@ -1,0 +1,16 @@
+import iroha.{Tab, Tabs, tabs}
+import miyabi.{Node, text}
+
+pub fn initial() -> String { "about" }
+
+pub fn update(tab: String, action: String, value: String) -> String {
+  if action == "tab" { value } else { tab }
+}
+
+pub fn view(tab: String) -> Node {
+  tabs(Tabs { id: "room", label: "会議室の情報", selected: tab, action: "tab" }, [
+    Tab { id: "about", label: "概要", content: [text("12人まで利用できる、窓のある会議室です。")] },
+    Tab { id: "tools", label: "設備", content: [text("モニター、ホワイトボード、電話会議用のマイク")] },
+    Tab { id: "place", label: "場所", content: [text("3階、エレベーターを出て右側")] },
+  ])
+}
