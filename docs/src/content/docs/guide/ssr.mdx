@@ -35,6 +35,8 @@ hydrate(document.querySelector("#app"), derived([model], view), dispatch);
 
 スクリプトが動く前に入力された内容も残り、`change` としてアプリに届きます。引数は `mount` と同じです。
 
+Miyabi の `start` を使うアプリでは、`start(root, app, { model: savedModel, mount: hydrate })` と書きます。
+
 次の動作は、引き継いだ後に使えるようになります。
 
 - ダイアログの表示とトースト

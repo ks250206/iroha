@@ -462,6 +462,34 @@ test("hydrate takes over the server HTML and keeps earlier input", async t => {
   assert.deepEqual(warnings, []);
 });
 
+test("the Miyabi application host drives the components", async t => {
+  const page = await open(t);
+  await page.evaluate(async () => {
+    const [catalog, { start }, { mount, focusInvalid }] = await Promise.all(
+      ["/catalog.mjs", "/host/app.mjs", "/host/iroha.mjs"].map(path => import(path)));
+    const command = (kind, name, wait, action) => ({
+      kind, name, url: "", body: "", headers: [], wait, replies: action ? [["done", action]] : [], key: "booking", slot: "",
+    });
+    const root = document.querySelector("#app").cloneNode();
+    document.querySelector("#app").replaceWith(root);
+    start(root, {
+      initial: () => [catalog.initial(), [command("delay", "", 10n, "open")]],
+      view: catalog.view,
+      update(model, action, value, key) {
+        const commands = action === "submit" ? [command("call", "focus_invalid", 0n)] : [];
+        return [catalog.update(model, action, value, key), commands];
+      },
+    }, { mount, ports: { focus_invalid: (_, { root }) => focusInvalid(root.querySelector("dialog[open]")) } });
+  });
+  const dialog = page.locator("dialog[open]");
+  await dialog.waitFor();
+  await dialog.locator("form button[type=submit]").focus();
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.activeElement.getAttribute("aria-invalid") === "true");
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+});
+
 test("dialogs stay centered in a page that resets margins", async t => {
   const page = await open(t);
   // Many sites start with this rule, and it also removes the browser's own dialog margins.

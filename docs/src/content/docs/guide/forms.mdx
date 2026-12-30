@@ -35,9 +35,35 @@ mount(root, screen, (action, value, key, event) => {
 
 画面はこの関数が終わった後に更新されます。`queueMicrotask` で更新を待ってから移します。
 
-## 送信中の状態
+## サーバーへ送信する
 
-サーバーの応答を待つ間は、ボタンの `busy` を `true` にします。入力欄も変更させたくないときは、`Field` の `disabled` を使います。
+Miyabi の [`start`](https://ks250206.github.io/miyabi/guide/data/) を使うと、通信も Shiki で書けます。`mount` には Iroha のものを渡します。
+
+```js
+import * as app from "./app.mjs";
+import { start } from "./host/app.mjs";
+import { mount, focusInvalid } from "./host/iroha.mjs";
+
+start(root, app, {
+  mount,
+  ports: {
+    focus_invalid: (_, { root }) => focusInvalid(root),
+  },
+});
+```
+
+`update` は、次の状態と一緒に、頼む処理を返します。
+
+```shiki
+"submit" => if valid(m) {
+  let save = post("/api/bookings", m.draft).done("saved").failed("failed")
+  (Model { busy: true, ..m }, [save])
+} else {
+  (Model { checked: true, ..m }, [call("focus_invalid", "")])
+},
+```
+
+応答を待つ間は、ボタンの `busy` を `true` にします。入力欄も変更させたくないときは、`Field` の `disabled` を使います。
 
 ## サーバーから届いたエラー
 

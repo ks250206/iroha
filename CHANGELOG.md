@@ -20,10 +20,11 @@
 - 部品をページ上で試せる[公式ガイド](https://ks250206.github.io/iroha/)
 - サーバー側で作った HTML を、入力中の内容を保って引き継ぐ `hydrate`
 - `mount` と `hydrate` で、Miyabi の `.plugin` に使う部品を渡す引数
+- 通信や待ち時間を Shiki で書く、Miyabi の `start` との組み合わせ
 
 ### 変更
 
-- miyabi を `eb46d7e` に更新
+- miyabi を `851ef7d` に更新
 - チェックボックスとラジオボタンの選択を、`checked` 属性ではなく `Node.check` で渡すように変更
 
 ### 修正
