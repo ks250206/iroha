@@ -1,0 +1,204 @@
+import miyabi.{Node, el, text}
+
+pub struct Button {
+  pub label: String,
+  pub action: String = "",
+  pub submit: Bool = false,
+  pub secondary: Bool = false,
+  pub disabled: Bool = false,
+  pub busy: Bool = false,
+  pub danger: Bool = false,
+  /// No border or fill until hovered. Takes precedence over secondary.
+  pub quiet: Bool = false,
+  pub small: Bool = false,
+}
+
+pub fn button(props: Button) -> Node {
+  let mut class_name = if props.quiet { "ir-button ir-secondary ir-quiet" } else if props.secondary { "ir-button ir-secondary" } else { "ir-button" }
+  if props.danger { class_name = class_name + " ir-danger" }
+  if props.small { class_name = class_name + " ir-small" }
+  let kind = if props.submit { "submit" } else { "button" }
+  let mut node = el("button", [text(props.label)]).attr("type", kind).attr("class", class_name)
+  if props.disabled || props.busy { node = node.attr("disabled", "") }
+  if props.busy { node = node.attr("aria-busy", "true") }
+  if !props.action.is_empty() { node = node.on("click", props.action) }
+  node
+}
+
+/// IDs must be unique on the page. Reserve the -hint and -error suffixes.
+pub struct Field {
+  pub id: String,
+  pub label: String,
+  pub action: String,
+  pub hint: String = "",
+  pub error: String = "",
+  pub disabled: Bool = false,
+  pub required: Bool = false,
+  pub autocomplete: String = "",
+}
+
+pub fn field_error(id: String, message: String) -> Node {
+  el("p", [text(message)]).attr("class", "ir-error").attr("id", id + "-error").attr("role", "alert")
+}
+
+fn label_for(f: Field) -> Node {
+  let label = el("label", [text(f.label)]).attr("for", f.id)
+  if f.required { label.attr("class", "ir-required") } else { label }
+}
+
+fn messages(f: Field) -> Array[Node] {
+  let mut items: Array[Node] = []
+  if !f.hint.is_empty() {
+    items = items.push(el("p", [text(f.hint)]).attr("id", f.id + "-hint").attr("class", "ir-hint"))
+  }
+  if !f.error.is_empty() { items = items.push(field_error(f.id, f.error)) }
+  items
+}
+
+fn describe(f: Field, node: Node) -> Node {
+  let mut ids: Array[String] = []
+  if !f.hint.is_empty() { ids = ids.push(f.id + "-hint") }
+  if !f.error.is_empty() { ids = ids.push(f.id + "-error") }
+  let described = if ids.is_empty() { node } else { node.attr("aria-describedby", ids.join(" ")) }
+  if f.error.is_empty() { described } else { described.attr("aria-invalid", "true") }
+}
+
+fn control(f: Field, input: Node) -> Node {
+  let mut node = input.attr("id", f.id).attr("name", f.id)
+  if f.disabled { node = node.attr("disabled", "") }
+  if f.required { node = node.attr("required", "") }
+  if !f.autocomplete.is_empty() { node = node.attr("autocomplete", f.autocomplete) }
+  describe(f, node)
+}
+
+fn field(f: Field, children: Array[Node]) -> Node {
+  el("div", children.concat(messages(f))).attr("class", "ir-field")
+}
+
+fn textbox(f: Field, kind: String, value: String, placeholder: String) -> Node {
+  let input = el("input", []).attr("type", kind).attr("class", "ir-input").attr("value", value).attr("placeholder", placeholder).on("input", f.action)
+  control(f, input)
+}
+
+pub fn text_field(f: Field, value: String, placeholder: String) -> Node {
+  field(f, [label_for(f), textbox(f, "text", value, placeholder)])
+}
+
+pub enum InputKind { Email, Password, Search, Tel, Url, Date, Time }
+
+/// A native input for the given kind. Date and Time ignore the placeholder.
+pub fn input_field(f: Field, kind: InputKind, value: String, placeholder: String) -> Node {
+  let name = match kind {
+    InputKind.Email => "email",
+    InputKind.Password => "password",
+    InputKind.Search => "search",
+    InputKind.Tel => "tel",
+    InputKind.Url => "url",
+    InputKind.Date => "date",
+    InputKind.Time => "time",
+  }
+  field(f, [label_for(f), textbox(f, name, value, placeholder)])
+}
+
+pub fn text_area(f: Field, value: String, placeholder: String, rows: Int) -> Node {
+  let input = el("textarea", []).attr("class", "ir-input ir-textarea").attr("rows", rows.to_string()).attr("value", value).attr("placeholder", placeholder).on("input", f.action)
+  field(f, [label_for(f), control(f, input)])
+}
+
+pub struct Bounds {
+  pub min: Int,
+  pub max: Int,
+  pub step: Int = 1,
+  pub unit: String = "",
+}
+
+fn bounded(input: Node, b: Bounds) -> Node {
+  input.attr("min", b.min.to_string()).attr("max", b.max.to_string()).attr("step", b.step.to_string())
+}
+
+/// The value stays a String because it can be empty or incomplete while typing.
+/// Bounds limit the native stepper only. Validate the value in the application.
+pub fn number_field(f: Field, value: String, b: Bounds) -> Node {
+  let input = bounded(textbox(f, "number", value, ""), b)
+  let unit = if b.unit.is_empty() { [] } else { [el("span", [text(b.unit)]).attr("class", "ir-unit")] }
+  field(f, [label_for(f), el("div", [input].concat(unit)).attr("class", "ir-number")])
+}
+
+/// Reports a decimal string on every movement.
+pub fn slider(f: Field, value: Int, b: Bounds) -> Node {
+  let shown = value.to_string() + b.unit
+  // Set the bounds before the value so that the browser does not clamp it to 0–100.
+  let input = bounded(el("input", []).attr("type", "range").attr("class", "ir-slider"), b).attr("value", value.to_string()).attr("aria-valuetext", shown).on("input", f.action)
+  let head = el("div", [label_for(f), el("span", [text(shown)]).attr("class", "ir-value").attr("aria-hidden", "true")]).attr("class", "ir-slider-head")
+  // Range inputs always have a value, so required does not apply to them.
+  field(f, [head, control(Field { required: false, ..f }, input)])
+}
+
+pub fn select(f: Field, value: String, options: Array[(String, String)]) -> Node {
+  let mut items: Array[Node] = []
+  for (id, label) in options {
+    items = items.push(el("option", [text(label)]).attr("value", id))
+  }
+  let input = el("select", items).attr("class", "ir-input").attr("value", value).on("change", f.action)
+  field(f, [label_for(f), control(f, input)])
+}
+
+fn checked_input(kind: String, checked: Bool) -> Node {
+  let input = el("input", []).attr("type", kind).attr("data-ir-checked", checked.to_string())
+  if checked { input.attr("checked", "") } else { input }
+}
+
+pub fn checkbox(f: Field, checked: Bool) -> Node {
+  let input = control(f, checked_input("checkbox", checked).on("change", f.action))
+  field(f, [el("div", [input, label_for(f)]).attr("class", "ir-check")])
+}
+
+/// For a setting that applies immediately. Reports the same values as checkbox.
+pub fn switch(f: Field, checked: Bool) -> Node {
+  let input = control(f, checked_input("checkbox", checked).attr("role", "switch").attr("class", "ir-switch").on("change", f.action))
+  field(f, [el("div", [input, label_for(f)]).attr("class", "ir-check")])
+}
+
+fn choices(f: Field, value: String, options: Array[(String, String)], class_name: String) -> Node {
+  let mut items: Array[Node] = []
+  for (i, (id, label)) in options.iter().enumerate() {
+    let input_id = f.id + "-" + i.to_string()
+    let mut input = checked_input("radio", id == value).attr("id", input_id).attr("name", f.id).attr("value", id).on("change", f.action)
+    if f.disabled { input = input.attr("disabled", "") }
+    if f.required { input = input.attr("required", "") }
+    items = items.push(el("div", [input, el("label", [text(label)]).attr("for", input_id)]).attr("class", "ir-check"))
+  }
+  let title = el("legend", [text(f.label)])
+  let legend = if f.required { title.attr("class", "ir-required") } else { title }
+  let children = [legend, el("div", items).attr("class", class_name)].concat(messages(f))
+  let group = el("fieldset", children).attr("id", f.id).attr("class", "ir-field").attr("role", "radiogroup")
+  describe(f, if f.required { group.attr("aria-required", "true") } else { group })
+}
+
+/// Options are pairs of a value and a label, as in select.
+pub fn radio_group(f: Field, value: String, options: Array[(String, String)]) -> Node {
+  choices(f, value, options, "ir-radios")
+}
+
+/// The same behavior as radio_group in one row, for a few short options.
+pub fn segmented(f: Field, value: String, options: Array[(String, String)]) -> Node {
+  choices(f, value, options, "ir-segments")
+}
+
+/// A select with text filtering. The host keeps the query and the list state,
+/// and the application receives a value only when an option is chosen.
+pub fn combobox(f: Field, value: String, options: Array[(String, String)], placeholder: String, empty: String) -> Node {
+  let list = f.id + "-list"
+  let mut items: Array[Node] = []
+  let mut current = ""
+  for (i, (id, label)) in options.iter().enumerate() {
+    if id == value { current = label }
+    items = items.push(el("button", [text(label)]).attr("type", "button").attr("role", "option").attr("tabindex", "-1").attr("id", f.id + "-option-" + i.to_string()).attr("value", id).attr("aria-selected", (id == value).to_string()).on("click", f.action))
+  }
+  let base = el("input", []).attr("type", "text").attr("class", "ir-input").attr("role", "combobox").attr("aria-autocomplete", "list").attr("aria-expanded", "false").attr("aria-controls", list).attr("value", current).attr("placeholder", placeholder)
+  let input = control(Field { autocomplete: "off", ..f }, base)
+  let options_node = el("div", items).attr("role", "listbox").attr("id", list).attr("aria-label", f.label)
+  let none = el("p", [text(empty)]).attr("class", "ir-none").attr("role", "status").attr("hidden", "")
+  let panel = el("div", [options_node, none]).attr("class", "ir-panel").attr("popover", "manual")
+  field(f, [label_for(f), el("div", [input, panel]).attr("class", "ir-combo")])
+}

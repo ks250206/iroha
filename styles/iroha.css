@@ -25,6 +25,10 @@
   --ir-hover: #4333af;
   --ir-on-accent: white;
   --ir-error: #ba3447;
+  --ir-success: #17694f;
+  --ir-warning: #855000;
+  --ir-tint: 10%;
+  --ir-shadow: 0 8px 28px rgb(20 19 43 / 18%);
   --ir-focus: #5134ec;
   --ir-outline: 3px solid var(--ir-focus);
   --ir-offset: 3px;
@@ -48,6 +52,10 @@
   --ir-hover: #c8beff;
   --ir-on-accent: #21174c;
   --ir-error: #ff9ca7;
+  --ir-success: #6fdcb9;
+  --ir-warning: #ffc76b;
+  --ir-tint: 16%;
+  --ir-shadow: 0 8px 28px rgb(0 0 0 / 50%);
   --ir-focus: #bbadff;
   --ir-overlay: rgb(6 5 16 / 70%);
 }
@@ -62,6 +70,11 @@
 .ir-button:where(:not(.ir-secondary)) { color: var(--ir-on-accent); background: var(--ir-accent); border-color: transparent }
 .ir-button:where(:not(.ir-secondary)):enabled:hover { background: var(--ir-hover) }
 .ir-secondary:enabled:hover, .ir-close:hover { background: var(--ir-subtle) }
+.ir-danger:where(.ir-button:not(.ir-secondary)) { background: var(--ir-error); color: var(--ir-panel) }
+.ir-danger:where(.ir-button:not(.ir-secondary)):enabled:hover { background: color-mix(in srgb, var(--ir-error) 86%, var(--ir-text)) }
+.ir-secondary.ir-danger { color: var(--ir-error) }
+.ir-quiet { background: transparent; border-color: transparent }
+.ir-small { min-height: 34px; padding-inline: var(--ir-space-2) }
 .ir-button:disabled { cursor: not-allowed; color: var(--ir-inactive-text); background: var(--ir-inactive); border-color: transparent }
 .ir-button[aria-busy="true"] { background: var(--ir-accent); color: var(--ir-on-accent); cursor: progress }
 .ir-button[aria-busy="true"]::before {
@@ -69,9 +82,6 @@
   border-right-color: transparent; border-radius: 50%; animation: ir-spin .8s linear infinite;
 }
 @keyframes ir-spin { to { transform: rotate(360deg) } }
-@media (prefers-reduced-motion: reduce) {
-  .ir-button[aria-busy="true"]::before { animation: none }
-}
 .ir-field { display: grid; gap: var(--ir-space-1); min-width: 0 }
 .ir-field label { font-weight: var(--ir-weight) }
 .ir-field .ir-required::after { content: " *" / ""; color: var(--ir-error) }
@@ -86,6 +96,157 @@
 .ir-check { display: flex; gap: calc(var(--ir-space-1) * 1.5); align-items: center }
 .ir-check label { font-weight: 400; cursor: pointer }
 .ir-check input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--ir-accent); cursor: pointer }
+.ir-textarea { height: auto; min-height: var(--ir-height); padding-block: 10px; resize: vertical }
+.ir-number { display: flex; align-items: center; gap: var(--ir-space-1) }
+.ir-unit { flex: none; color: var(--ir-muted) }
+.ir-slider-head { display: flex; justify-content: space-between; gap: var(--ir-space-2) }
+.ir-value { font-variant-numeric: tabular-nums; color: var(--ir-muted) }
+.ir-slider { width: 100%; height: 24px; margin: 0; accent-color: var(--ir-accent); cursor: pointer }
+.ir-check .ir-switch {
+  appearance: none; position: relative; width: 40px; height: 24px; border-radius: 12px;
+  background: var(--ir-inactive-text); transition: background .15s;
+}
+.ir-switch::before {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--ir-panel); transition: translate .15s;
+}
+.ir-switch:checked { background: var(--ir-accent) }
+.ir-switch:checked::before { translate: 16px }
+.ir-switch:disabled { opacity: .5 }
+fieldset.ir-field { border: 0; margin: 0; padding: 0 }
+.ir-field legend { font-weight: var(--ir-weight); padding: 0; margin-bottom: var(--ir-space-1) }
+.ir-radios { display: flex; flex-wrap: wrap; gap: var(--ir-space-1) var(--ir-space-3) }
+.ir-radios .ir-check { min-height: 28px }
+.ir-segments { display: flex; background: var(--ir-subtle); border: 1px solid var(--ir-line); border-radius: var(--ir-radius); padding: 3px; min-width: 0 }
+.ir-segments .ir-check { flex: 1; position: relative; min-width: 0 }
+/* The native radio stays on top of its label and keeps its keyboard behavior. */
+.ir-segments input { appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; border-radius: calc(var(--ir-radius) - 3px) }
+.ir-segments label { flex: 1; display: grid; place-items: center; text-align: center; min-height: 36px; padding: 4px 8px; border-radius: calc(var(--ir-radius) - 3px); color: var(--ir-muted) }
+.ir-segments input:checked + label { background: var(--ir-panel); color: var(--ir-text); font-weight: var(--ir-weight); box-shadow: 0 1px 3px rgb(20 19 43 / 22%) }
+.ir-segments input:checked:enabled + label { color: var(--ir-accent) }
+fieldset[aria-invalid="true"] > .ir-segments { border-color: var(--ir-error) }
+
+.ir-combo { position: relative; min-width: 0 }
+.ir-combo > .ir-input { padding-right: 34px }
+.ir-combo::after, .ir-menu-button::after {
+  content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg); flex: none; pointer-events: none;
+}
+.ir-combo::after { position: absolute; right: 14px; top: calc(50% - 3px); color: var(--ir-muted) }
+.ir-panel {
+  position: fixed; inset: auto; margin: 0; padding: 5px; overflow: auto;
+  max-height: min(300px, 50dvh); max-width: calc(100vw - 8px); width: max-content;
+  background: var(--ir-panel); color: var(--ir-text); border: 1px solid var(--ir-border);
+  border-radius: var(--ir-radius); box-shadow: var(--ir-shadow);
+}
+.ir-panel:popover-open:not([data-ir-placed]) { visibility: hidden }
+.ir-panel button {
+  display: block; width: 100%; min-height: 36px; padding: 6px 12px; border: 0; border-radius: calc(var(--ir-radius) - 4px);
+  font: inherit; text-align: start; color: inherit; background: transparent; cursor: pointer;
+}
+.ir-panel button[hidden] { display: none }
+.ir-panel button:enabled:hover, .ir-panel [data-ir-active] { background: var(--ir-subtle) }
+.ir-panel [data-ir-active] { outline: 2px solid var(--ir-accent); outline-offset: -2px }
+.ir-panel button:focus-visible { outline-offset: -3px }
+.ir-panel button:disabled { color: var(--ir-inactive-text); cursor: not-allowed }
+.ir-panel [aria-selected="true"] { color: var(--ir-accent); font-weight: var(--ir-weight) }
+.ir-panel .ir-danger { color: var(--ir-error) }
+.ir-none { margin: 0; padding: 8px 12px; color: var(--ir-muted) }
+.ir-menu { display: inline-block }
+
+.ir-neutral { --ir-tone: var(--ir-muted) }
+.ir-accent { --ir-tone: var(--ir-accent) }
+.ir-success { --ir-tone: var(--ir-success) }
+.ir-warning { --ir-tone: var(--ir-warning) }
+.ir-danger { --ir-tone: var(--ir-error) }
+.ir-badge, .ir-alert { background: color-mix(in srgb, var(--ir-tone) var(--ir-tint), var(--ir-panel)) }
+.ir-badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: var(--ir-small); font-weight: var(--ir-weight); color: var(--ir-tone); white-space: nowrap }
+.ir-avatar { --ir-hue: 255; display: inline-grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; font-size: 13px; font-weight: var(--ir-weight); background: hsl(var(--ir-hue) 60% 90%); color: hsl(var(--ir-hue) 60% 26%) }
+.ir-hue-1 { --ir-hue: 160 } .ir-hue-2 { --ir-hue: 12 } .ir-hue-3 { --ir-hue: 40 } .ir-hue-4 { --ir-hue: 210 }
+.ir-card { padding: var(--ir-space-4); border: 1px solid var(--ir-line); border-radius: calc(var(--ir-radius) + 7px); background: var(--ir-panel); display: grid; gap: var(--ir-space-3); align-content: start; min-width: 0 }
+.ir-card-head { display: grid; gap: 4px }
+.ir-title { margin: 0; font-size: 17px; line-height: 1.4 }
+.ir-alert { display: flex; justify-content: space-between; align-items: start; gap: var(--ir-space-2); padding: var(--ir-space-2) var(--ir-space-3); border: 1px solid color-mix(in srgb, var(--ir-tone) 35%, var(--ir-panel)); border-left: 4px solid var(--ir-tone); border-radius: var(--ir-radius) }
+.ir-alert strong { color: var(--ir-tone) }
+.ir-alert p { margin: 2px 0 0 }
+.ir-alert .ir-close, .ir-toast .ir-close { flex: none; width: 28px; min-height: 28px; background: transparent }
+.ir-progress { display: grid; gap: var(--ir-space-1) }
+.ir-progress progress { appearance: none; width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: var(--ir-inactive); color: var(--ir-accent) }
+.ir-progress ::-webkit-progress-bar { background: var(--ir-inactive) }
+.ir-progress ::-webkit-progress-value { background: var(--ir-accent); border-radius: 4px; transition: inline-size .2s }
+.ir-progress ::-moz-progress-bar { background: var(--ir-accent); border-radius: 4px }
+.ir-spinner { display: flex; align-items: center; gap: 10px; color: var(--ir-muted) }
+.ir-spinner::before { content: ""; width: 20px; height: 20px; flex: none; border: 3px solid var(--ir-inactive); border-top-color: var(--ir-accent); border-radius: 50%; animation: ir-spin .8s linear infinite }
+.ir-skeleton { display: grid; gap: 10px }
+.ir-skeleton span { height: 12px; border-radius: 6px; background: var(--ir-inactive); animation: ir-pulse 1.4s ease-in-out infinite alternate }
+.ir-skeleton span:last-child:not(:first-child) { width: 60% }
+@keyframes ir-pulse { to { opacity: .45 } }
+.ir-empty { display: grid; justify-items: center; gap: var(--ir-space-1); text-align: center; padding: var(--ir-space-4); border: 1px dashed var(--ir-border); border-radius: var(--ir-radius) }
+.ir-empty .ir-button { margin-top: var(--ir-space-2) }
+.ir-stat p { margin: 0 }
+.ir-stat .ir-stat-value { font-size: 28px; font-weight: 700; line-height: 1.35; font-variant-numeric: tabular-nums }
+.ir-stat .ir-stat-note { font-size: var(--ir-small); font-weight: var(--ir-weight); color: var(--ir-tone) }
+
+.ir-table { overflow-x: auto; min-width: 0; border: 1px solid var(--ir-line); border-radius: var(--ir-radius); background: var(--ir-panel) }
+.ir-table table { width: 100%; border-collapse: collapse }
+.ir-table caption { text-align: start; padding: 12px 16px; font-weight: var(--ir-weight) }
+.ir-table :is(th, td) { padding: 10px 16px; text-align: start; border-top: 1px solid var(--ir-line); white-space: nowrap }
+.ir-table th { font-size: var(--ir-small); color: var(--ir-muted); background: var(--ir-subtle) }
+.ir-table tbody tr:hover { background: color-mix(in srgb, var(--ir-subtle) 50%, var(--ir-panel)) }
+.ir-table .ir-numeric { text-align: end; font-variant-numeric: tabular-nums }
+.ir-sort { font: inherit; color: inherit; background: transparent; border: 0; padding: 4px 0; cursor: pointer; white-space: nowrap }
+.ir-sort::after { content: "↕" / ""; margin-left: 5px; opacity: .6 }
+[aria-sort] > .ir-sort { color: var(--ir-accent) }
+[aria-sort="ascending"] > .ir-sort::after { content: "↑" / ""; opacity: 1 }
+[aria-sort="descending"] > .ir-sort::after { content: "↓" / ""; opacity: 1 }
+
+.ir-tabs { min-width: 0 }
+.ir-tablist { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--ir-line) }
+.ir-tablist button { flex: none; font: inherit; font-weight: var(--ir-weight); color: var(--ir-muted); background: transparent; border: 0; border-bottom: 3px solid transparent; min-height: var(--ir-height); padding: 0 var(--ir-space-2); cursor: pointer }
+.ir-tablist button:hover { color: var(--ir-text) }
+.ir-tablist [aria-selected="true"], .ir-tablist [aria-selected="true"]:hover { color: var(--ir-accent); border-color: currentColor }
+.ir-tablist button:focus-visible { outline-offset: -3px }
+.ir-tabs > [role="tabpanel"] { padding-top: var(--ir-space-3) }
+.ir-accordion { border: 1px solid var(--ir-line); border-radius: var(--ir-radius); overflow: hidden; background: var(--ir-panel) }
+.ir-accordion details + details { border-top: 1px solid var(--ir-line) }
+.ir-accordion summary { padding: 11px 16px; font-weight: var(--ir-weight); cursor: pointer }
+.ir-accordion summary:hover { background: var(--ir-subtle) }
+.ir-accordion summary:focus-visible { outline-offset: -3px }
+.ir-accordion-body { padding: 4px 16px 16px; color: var(--ir-muted) }
+.ir-breadcrumb ol, .ir-steps { display: flex; flex-wrap: wrap; list-style: none; margin: 0; padding: 0 }
+.ir-breadcrumb li + li::before { content: "/" / ""; margin-inline: 8px; color: var(--ir-muted) }
+.ir-breadcrumb a { color: var(--ir-accent); text-underline-offset: 3px }
+.ir-breadcrumb [aria-current] { color: var(--ir-muted) }
+.ir-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 4px }
+.ir-pagination :is(button, span) { min-width: 36px; min-height: 36px; padding: 0 9px }
+.ir-pagination span { display: grid; place-items: center; color: var(--ir-muted) }
+.ir-pagination button { font: inherit; font-variant-numeric: tabular-nums; color: inherit; background: transparent; border: 1px solid transparent; border-radius: var(--ir-radius); cursor: pointer }
+.ir-pagination button:enabled:hover { background: var(--ir-subtle) }
+.ir-pagination button:disabled { color: var(--ir-inactive-text); cursor: not-allowed }
+.ir-pagination [aria-current], .ir-pagination [aria-current]:enabled:hover { background: var(--ir-accent); color: var(--ir-on-accent); font-weight: var(--ir-weight) }
+.ir-steps { gap: 8px; counter-reset: ir-step }
+.ir-steps li { counter-increment: ir-step; display: flex; align-items: center; gap: 8px; color: var(--ir-muted) }
+.ir-steps li + li::before { content: ""; width: 20px; height: 2px; background: var(--ir-border) }
+.ir-steps li::after { content: counter(ir-step) / ""; order: -1; display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid var(--ir-border); font-size: var(--ir-small); font-weight: 700 }
+.ir-steps li + li::before { order: -2 }
+.ir-steps [aria-current] { color: var(--ir-text); font-weight: var(--ir-weight) }
+.ir-steps [aria-current]::after { border-color: var(--ir-accent); color: var(--ir-accent) }
+.ir-steps .ir-done::after { content: "✓" / ""; background: var(--ir-accent); border-color: var(--ir-accent); color: var(--ir-on-accent) }
+
+.ir-tip { position: relative; display: inline-block }
+.ir-tip > [role="tooltip"] {
+  display: none; position: absolute; z-index: 10; bottom: calc(100% + 6px); left: 50%; translate: -50%;
+  width: max-content; max-width: 240px; padding: 6px 10px; border-radius: 6px;
+  font-size: var(--ir-small); background: var(--ir-text); color: var(--ir-panel);
+}
+/* Bridge the gap so that the pointer can reach the message. */
+.ir-tip > [role="tooltip"]::after { content: ""; position: absolute; inset: 100% 0 auto; height: 7px }
+.ir-tip:not([data-ir-dismissed]):is(:hover, :focus-within) > [role="tooltip"] { display: block }
+.ir-toasts { position: fixed; z-index: 20; right: var(--ir-space-3); bottom: var(--ir-space-3); display: grid; gap: var(--ir-space-1); width: min(340px, calc(100vw - 2 * var(--ir-space-3))) }
+.ir-toast { display: flex; justify-content: space-between; align-items: center; gap: var(--ir-space-2); padding: 10px 10px 10px 16px; background: var(--ir-panel); border: 1px solid var(--ir-line); border-left: 4px solid var(--ir-tone); border-radius: var(--ir-radius); box-shadow: var(--ir-shadow); animation: ir-rise .2s ease-out }
+.ir-toast p { margin: 0; min-width: 0; overflow-wrap: anywhere }
+@keyframes ir-rise { from { opacity: 0; translate: 0 10px } }
+
 .ir-dialog {
   background: var(--ir-panel); color: var(--ir-text); border: 1px solid var(--ir-line);
   border-radius: calc(2 * var(--ir-radius)); width: min(440px, 92vw);
@@ -97,3 +258,8 @@
 .ir-close { padding: 0; width: 36px; min-height: 36px; border: 0; color: var(--ir-muted) }
 .ir-close::before, .ir-close::after { position: absolute; content: ""; width: 18px; height: 2px; background: currentColor; transform: rotate(45deg) }
 .ir-close::after { transform: rotate(-45deg) }
+.ir-drawer { margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(400px, 92vw); border-width: 0 0 0 1px; border-radius: 0 }
+@media (prefers-reduced-motion: reduce) {
+  .ir-button[aria-busy="true"]::before, .ir-spinner::before, .ir-skeleton span, .ir-toast { animation: none }
+  .ir-switch, .ir-switch::before, .ir-progress ::-webkit-progress-value { transition: none }
+}
