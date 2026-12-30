@@ -14,5 +14,5 @@
 ### 変更
 
 - 対応する Shiki CLI を v0.14.1 に更新
-- miyabi を `b7b173c` に、カタログの kensa を `f5a81e7` に更新
+- miyabi を `88b226e` に、カタログの kensa を `2b01c38` に更新
 - MIT ライセンスを明記
