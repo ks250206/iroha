@@ -31,7 +31,7 @@ npm start
 アプリと同じ親ディレクトリに Iroha を置き、上記の手順で依存関係を取得してからアプリ側で実行します。Miyabi は [PR #2](https://github.com/ks250206/miyabi/pull/2) のコミットに固定しています。カタログだけが kensa の [PR #2](https://github.com/ks250206/kensa/pull/2) に依存します。
 
 ```sh
-shiki add miyabi --git https://github.com/ks250206/miyabi.git --rev b7b173c3f8327489592595447b9468d911740a10
+shiki add miyabi --git https://github.com/ks250206/miyabi.git --rev 88b226ea6ea8d9ceaf2e449568a723837907be78
 shiki add iroha --path ../iroha
 ```
 
