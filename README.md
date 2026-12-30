@@ -32,10 +32,10 @@ npm start
 
 ## アプリへの導入
 
-アプリと同じ親ディレクトリに Iroha を置き、上記の手順で依存関係を取得してからアプリ側で実行します。Miyabi は [PR #2](https://github.com/ks250206/miyabi/pull/2) のコミットに固定しています。カタログだけが kensa の [PR #2](https://github.com/ks250206/kensa/pull/2) に依存します。
+アプリと同じ親ディレクトリに Iroha を置き、上記の手順で依存関係を取得してからアプリ側で実行します。Miyabi は [PR #6](https://github.com/ks250206/miyabi/pull/6) のコミットに固定しています。カタログだけが kensa の [PR #2](https://github.com/ks250206/kensa/pull/2) に依存します。
 
 ```sh
-shiki add miyabi --git https://github.com/ks250206/miyabi.git --rev 88b226ea6ea8d9ceaf2e449568a723837907be78
+shiki add miyabi --git https://github.com/ks250206/miyabi.git --rev 7598594a7527dc8e26cd18bba9cf5b19bddb6cfd
 shiki add iroha --path ../iroha
 ```
 
@@ -142,7 +142,7 @@ cp ../iroha/styles/iroha.css public/
 - 複数の `menu` が同じ表示名を持つ場合は、`accessible_label` に「朝会の操作」のような区別できる名前を指定します。
 - `focusInvalid(form)` を `host/iroha.mjs` から取り込むと、最初の不正な項目へフォーカスを移せます。`radio_group` では中のラジオボタンに移ります。
 - `menu` と `combobox` は [Popover API](https://developer.mozilla.org/docs/Web/API/Popover_API) を使います。対応していないブラウザでは開けません。
-- `text_area`、`combobox`、`progress`、`table`、`breadcrumb`、`menu` は、固定している Miyabi の `render_html` が対応していない要素や属性を使うため、サーバー側の HTML 生成には使えません。ブラウザでの表示には影響しません。
+- すべての部品は `miyabi.render_html` でサーバー側の HTML にできます。[カタログの `server_view`](examples/catalog/src/lib.shiki) がその例です。ダイアログ、メニュー、コンボボックスを開くには、ブラウザで `mount` します。
 - `Field.id` はページ内で一意にします。ラベルは `for`、説明とエラーは `aria-describedby` で関連付けます。ID の末尾に `-hint`、`-error`、`-list`、`-option-番号`、`-番号` を付けた名前は部品が使います。`Menu.id` では `-menu`、`Tabs.id` では `-tab-` と `-panel-` に続く名前も同様です。
 - ダイアログは開閉を通じて同じ位置に置き、`Dialog.open` を状態で制御します。`initial_focus` に内部要素の ID を指定し、`close_action` を受けたら `open` を false に戻します。フォーカスの復帰先は開く前の要素です。画面の破棄時には `destroy()` を呼びます。
 - [styles/iroha.css](styles/iroha.css) の `.iroha` に `data-theme="dark"` を指定するとダークテーマになります。`--ir-accent`、`--ir-space-2`、`--ir-font`、`--ir-outline` などを上書きして配色・余白・文字・フォーカス表示を変更できます。

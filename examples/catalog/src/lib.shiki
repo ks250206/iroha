@@ -1,4 +1,4 @@
-import miyabi.{Node, el, text}
+import miyabi.{Node, el, text, render_html}
 import iroha
 import kensa
 import gallery
@@ -247,4 +247,9 @@ pub fn view(m: Model) -> Node {
     iroha.dialog(modal, [form(m.draft, en, m.booking.saved)]),
   ]).attr("class", "wrap")
   el("div", [navbar(m), body]).attr("class", "iroha").attr("lang", lang).attr("data-theme", theme)
+}
+
+/// The same view as HTML for a server response.
+pub fn server_view(m: Model) -> Result[String, String] {
+  render_html(view(m))
 }

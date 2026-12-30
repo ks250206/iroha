@@ -71,11 +71,10 @@ fn labels(page: Int, pages: Int) -> Array[String] {
   assert iroha.alert(iroha.Alert { title: "Saved", tone: Tone.Success, .. }).attrs.contains(("role", "status"))
 }
 
-/// README lists the parts that miyabi.render_html cannot output yet.
-@test fn server_rendering_support() {
+@test fn every_component_renders_to_html() {
   let f = Field { id: "f", label: "F", action: "f", hint: "H", error: "E", required: true, .. }
   let d = iroha.Dialog { id: "d", title: "D", open: false, close_label: "Close", close_action: "close", .. }
-  let supported = [
+  let nodes = [
     iroha.input_field(f, iroha.InputKind.Email, "", ""),
     iroha.number_field(f, "1", iroha.Bounds { min: 0, max: 9, .. }),
     iroha.slider(f, 1, iroha.Bounds { min: 0, max: 9, .. }),
@@ -97,11 +96,6 @@ fn labels(page: Int, pages: Int) -> Array[String] {
     iroha.drawer(d, []),
     iroha.tooltip("tip", "T", iroha.button(iroha.Button { label: "B", quiet: true, danger: true, small: true, .. })),
     iroha.toasts("T", "Close", "x", [iroha.Toast { id: "1", message: "M", timeout: 100, .. }]),
-  ]
-  for node in supported {
-    assert miyabi.render_html(node).is_ok()
-  }
-  let unsupported = [
     iroha.text_area(f, "", "", 2),
     iroha.combobox(f, "", [], "", ""),
     iroha.progress("P", 1, 2),
@@ -109,7 +103,7 @@ fn labels(page: Int, pages: Int) -> Array[String] {
     iroha.breadcrumb("B", [("/", "A"), ("", "B")]),
     iroha.menu(iroha.Menu { id: "m", label: "M", action: "m", .. }, []),
   ]
-  for node in unsupported {
-    assert miyabi.render_html(node).is_err()
+  for node in nodes {
+    assert miyabi.render_html(node).is_ok()
   }
 }

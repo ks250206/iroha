@@ -195,3 +195,39 @@ for (const dark of [false, true]) {
     await audit(page);
   });
 }
+
+test("server HTML agrees with the mounted catalog", async t => {
+  const { initial, server_view, update } = await import("../dist/catalog.mjs");
+  const act = (model, action, value) => update(model, action, value, "");
+  const start = initial();
+  const filled = [["g:note", "\n1行目\n</textarea><b>&"], ["g:owner", "alex"], ["g:row", "detail:b2"], ["g:toast", "failed"], ["g:check", ""]]
+    .reduce((model, [action, value]) => act(model, action, value), start);
+  const states = [start, act(filled, "language", "en"), act(start, "g:page", "3")];
+  const page = await open(t);
+  for (const model of states) {
+    const html = server_view(model);
+    assert.equal(html.tag, "Ok", html.error);
+    const [server, mounted] = await page.evaluate(async ({ model, html }) => {
+      const { mount } = await import("./host/dom.mjs");
+      const { signal } = await import("./host/state.mjs");
+      const { view } = await import("./catalog.mjs");
+      const root = document.createElement("div");
+      const destroy = mount(root, signal(view(model)), () => {});
+      const parsed = document.createElement("div");
+      parsed.innerHTML = html;
+      function snapshot(node) {
+        if (node.nodeType === 3) return node.data;
+        // HTML shows a selected option by attribute and a textarea value by content,
+        // and it cannot express empty text nodes.
+        const area = node.localName === "textarea";
+        const attrs = Array.from(node.attributes, a => [a.name, a.value])
+          .filter(([name]) => name !== "selected" && !(area && name === "value"));
+        return [node.localName, attrs, node.value, area ? [] : Array.from(node.childNodes, snapshot).filter(child => child !== "")];
+      }
+      const pair = [snapshot(parsed), snapshot(root)];
+      destroy();
+      return pair;
+    }, { model, html: html.value });
+    assert.deepEqual(server, mounted);
+  }
+});
