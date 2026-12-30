@@ -132,8 +132,9 @@ pub struct Table {
 }
 
 fn row_checkbox(t: Table, key: String, state: String) -> Node {
-  let node = el("input", []).attr("type", "checkbox").attr("data-ir-value", key).attr("data-ir-checked", state).on("change", t.select_action)
-  if state == "true" { node.attr("checked", "") } else { node }
+  let node = el("input", []).attr("type", "checkbox").attr("data-ir-value", key).checked(state == "true").on("change", t.select_action)
+  // The browser host shows a partial selection.
+  if key.is_empty() { node.attr("data-ir-mixed", (state == "mixed").to_string()) } else { node }
 }
 
 /// Pass cells in column order. The key identifies each row across sorting.

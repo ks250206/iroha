@@ -32,8 +32,8 @@ fn labels(page: Int, pages: Int) -> Array[String] {
   assert group.attrs.contains(("aria-describedby", "size-error"))
   let first = group.children[1].children[0].children[0]
   let second = group.children[1].children[1].children[0]
-  assert first.attrs.contains(("name", "size")) && !first.attrs.contains(("checked", ""))
-  assert second.attrs.contains(("checked", "")) && second.attrs.contains(("value", "b"))
+  assert first.attrs.contains(("name", "size")) && first.check == Some(false)
+  assert second.check == Some(true) && second.attrs.contains(("value", "b"))
 }
 
 @test fn combobox_shows_the_label_of_its_value() {
@@ -119,7 +119,7 @@ fn april(start: String, end: String) -> iroha.Calendar {
   let columns = [iroha.Column { id: "name", label: "Name", .. }]
   let t = iroha.Table { caption: "Rows", columns, id: "t", select_action: "pick", selected: ["r2"], select_label: "Select", select_all_label: "All", .. }
   let table = iroha.table(t, [("r1", [miyabi.text("A")]), ("r2", [miyabi.text("B")])]).children[0]
-  assert table.children[1].children[0].children[0].children[0].attrs.contains(("data-ir-checked", "mixed"))
+  assert table.children[1].children[0].children[0].children[0].attrs.contains(("data-ir-mixed", "true"))
   let row = table.children[2].children[1]
   assert row.attrs == [("class", "ir-selected")]
   assert row.children[0].children[0].attrs.contains(("aria-labelledby", "t-select-1 t-name-1"))
@@ -130,7 +130,7 @@ fn april(start: String, end: String) -> iroha.Calendar {
   let f = Field { id: "g", label: "G", action: "g", error: "Choose", required: true, .. }
   let box = iroha.checkbox_group(f, ["a"], [("a", "A"), ("b", "B")]).children[1].children[0].children[0]
   assert box.attrs.contains(("aria-invalid", "true")) && box.attrs.contains(("aria-describedby", "g-error"))
-  assert box.attrs.contains(("data-ir-value", "a")) && box.attrs.contains(("checked", ""))
+  assert box.attrs.contains(("data-ir-value", "a")) && box.check == Some(true)
 }
 
 @test fn alerts_interrupt_only_for_danger() {

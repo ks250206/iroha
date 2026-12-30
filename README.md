@@ -37,7 +37,7 @@ npm start
 アプリと同じ親ディレクトリに Iroha を置き、上記の手順で依存関係を取得してからアプリ側で実行します。Miyabi は [PR #6](https://github.com/ks250206/miyabi/pull/6) のコミットに固定しています。カタログだけが kensa の [PR #2](https://github.com/ks250206/kensa/pull/2) に依存します。
 
 ```sh
-shiki add miyabi --git https://github.com/ks250206/miyabi.git --rev 7598594a7527dc8e26cd18bba9cf5b19bddb6cfd
+shiki add miyabi --git https://github.com/ks250206/miyabi.git --rev eb46d7e4a9920679f2884e4187c34d531b0e235f
 shiki add iroha --path ../iroha
 ```
 
@@ -156,7 +156,7 @@ cp ../iroha/styles/iroha.css public/
 - 複数の `menu` が同じ表示名を持つ場合は、`accessible_label` に「朝会の操作」のような区別できる名前を指定します。
 - `focusInvalid(form)` を `host/iroha.mjs` から取り込むと、最初の不正な項目へフォーカスを移せます。`radio_group` では中のラジオボタンに移ります。
 - `menu`、`popover`、`toasts`、`date_picker` と 2 つのコンボボックスは [Popover API](https://developer.mozilla.org/docs/Web/API/Popover_API) を使います。対応していないブラウザでは使えません。
-- すべての部品は `miyabi.render_html` でサーバー側の HTML にできます。[カタログの `server_view`](examples/catalog/src/lib.shiki) がその例です。ダイアログやパネルの開閉、通知の表示には、ブラウザで `mount` します。
+- すべての部品は `miyabi.render_html` でサーバー側の HTML にできます。[カタログの `server_view`](examples/catalog/src/lib.shiki) がその例です。ブラウザで `host/iroha.mjs` の `hydrate(root, view, dispatch)` を呼ぶと、表示中の要素と入力中の内容を保ったまま、ダイアログの開閉や通知を含むすべての操作ができるようになります。
 - `Field.id` はページ内で一意にします。ラベルは `for`、説明とエラーは `aria-describedby` で関連付けます。ID の末尾に `-hint`、`-error`、`-list`、`-panel`、`-option-番号`、`-番号` を付けた名前は部品が使います。`Menu.id` では `-menu`、`Popover.id` では `-panel`、`Calendar.id` では `-title`、`Confirm.id` では `-title`・`-message`・`-cancel`、`Table.id` では `-select-` と `-name-`、`Tabs.id` では `-tab-` と `-panel-` に続く名前も同様です。
 - ダイアログは開閉を通じて同じ位置に置き、`Dialog.open` を状態で制御します。`initial_focus` に内部要素の ID を指定し、`close_action` を受けたら `open` を false に戻します。フォーカスの復帰先は開く前の要素です。画面の破棄時には `destroy()` を呼びます。
 - [styles/iroha.css](styles/iroha.css) の `.iroha` に `data-theme="dark"` を指定するとダークテーマになります。`--ir-accent`、`--ir-space-2`、`--ir-font`、`--ir-outline` などを上書きして配色・余白・文字・フォーカス表示を変更できます。

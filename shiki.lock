@@ -6,7 +6,7 @@
       "name": "iroha",
       "version": "0.1.0",
       "source": "root",
-      "sha256": "49eefed865601054ba6591542f5e4286d567275d58d3a64105dd4881616adafe",
+      "sha256": "24d00de367fc1b1b33af4a4efb74221565375629f4fe21665bceb4be0c437e8f",
       "license": "MIT",
       "effects": [],
       "dependencies": {
@@ -17,9 +17,9 @@
       "name": "miyabi",
       "version": "0.1.0",
       "source": "git",
-      "sha256": "923821d0977958fd16ea2932868fd93e24053dd7bf652258e617c7668c684ef1",
+      "sha256": "d981e7f01aab18482b44555466ea26a395d67aba170ee0c2d5ca37f31693af47",
       "git": "https://github.com/ks250206/miyabi.git",
-      "rev": "7598594a7527dc8e26cd18bba9cf5b19bddb6cfd",
+      "rev": "eb46d7e4a9920679f2884e4187c34d531b0e235f",
       "license": "MIT",
       "effects": [],
       "dependencies": {}

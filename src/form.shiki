@@ -145,8 +145,7 @@ pub fn select(f: Field, value: String, options: Array[(String, String)]) -> Node
 }
 
 fn checked_input(kind: String, checked: Bool) -> Node {
-  let input = el("input", []).attr("type", kind).attr("data-ir-checked", checked.to_string())
-  if checked { input.attr("checked", "") } else { input }
+  el("input", []).attr("type", kind).checked(checked)
 }
 
 pub fn checkbox(f: Field, checked: Bool) -> Node {

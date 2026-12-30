@@ -1,12 +1,12 @@
 import { signal, derived } from './generated/host/state.mjs'
-import { mount, focusInvalid } from './generated/host/iroha.mjs'
+import { hydrate, focusInvalid } from './generated/host/iroha.mjs'
 
 async function start(root) {
   const demos = await import('./generated/demos.mjs')
   const name = root.dataset.demo
   const log = root.parentElement.querySelector('.demo-log')
   const model = signal(demos[name + '_initial']())
-  mount(root, derived([model], demos[name + '_view']), (action, value, _key, event) => {
+  hydrate(root, derived([model], demos[name + '_view']), (action, value, _key, event) => {
     log.textContent = `操作 ${action} / 値 ${JSON.stringify(value)}`
     model.set(demos[name + '_update'](model.get(), action, value))
     // Rendering finishes after this callback returns.

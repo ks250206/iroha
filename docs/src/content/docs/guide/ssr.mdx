@@ -24,9 +24,18 @@ pub fn page(m: Model) -> Result[String, String] {
 
 ## ブラウザで引き継ぐ
 
-HTML だけでは、操作は届きません。同じ要素に `mount` すると、生成済みの内容を置き換えて、操作できる画面にします。サーバーとブラウザで同じ状態を使えば、見た目は変わりません。
+HTML だけでは、操作は届きません。HTML の生成に使ったものと同じ状態を `hydrate` に渡すと、表示中の要素をそのまま使い、操作を受け取れるようにします。
 
-次の動作には `mount` が必要です。
+```js
+import { hydrate } from "./host/iroha.mjs";
+
+const model = signal(savedModel);
+hydrate(document.querySelector("#app"), derived([model], view), dispatch);
+```
+
+スクリプトが動く前に入力された内容も残り、`change` としてアプリに届きます。引数は `mount` と同じです。
+
+次の動作は、引き継いだ後に使えるようになります。
 
 - ダイアログの表示とトースト
 - メニューやパネルの表示、候補の絞り込み、カレンダーのキー操作

@@ -1,4 +1,4 @@
-import { mount as mountMiyabi } from "./dom.mjs";
+import { mount as mountView, hydrate as hydrateView } from "./dom.mjs";
 
 const active = new WeakMap();
 
@@ -207,7 +207,17 @@ export function focusInvalid(scope) {
   (radios || target)?.focus();
 }
 
-export function mount(root, view, dispatch) {
+// Show the view in place of the current content.
+export function mount(root, view, dispatch, plugins) {
+  return start(mountView, root, view, dispatch, plugins);
+}
+
+// Take over HTML that render_html made from the same view.
+export function hydrate(root, view, dispatch, plugins) {
+  return start(hydrateView, root, view, dispatch, plugins);
+}
+
+function start(show, root, view, dispatch, plugins) {
   active.get(root)?.();
   const triggers = new Map();
   const timers = new Map();
@@ -252,10 +262,8 @@ export function mount(root, view, dispatch) {
     if (trigger?.isConnected) trigger.focus();
   }
   function sync() {
-    // The checked attribute alone cannot reset a checkbox after user input.
-    for (const input of root.querySelectorAll("input[data-ir-checked]")) {
-      input.checked = input.dataset.irChecked === "true";
-      input.indeterminate = input.dataset.irChecked === "mixed";
+    for (const input of root.querySelectorAll("input[data-ir-mixed]")) {
+      input.indeterminate = input.dataset.irMixed === "true";
     }
     for (const input of root.querySelectorAll("input[data-ir-accept]")) {
       input.accept = input.dataset.irAccept;
@@ -286,14 +294,16 @@ export function mount(root, view, dispatch) {
       if (!timers.has(toast)) timers.set(toast, setTimeout(expire, Number(toast.dataset.irTimeout), toast));
     }
   }
-  const unmount = mountMiyabi(root, view, (action, value, key, event) => {
+  const unmount = show(root, view, (action, value, key, event) => {
+    // Plugins send actions without an event.
+    if (!event) return dispatch(action, value, key);
     const target = event.currentTarget;
     const data = target.dataset.irValue !== undefined ? target.dataset.irValue
       : target.type === "checkbox" ? String(target.checked)
       : target.type === "file" ? [...target.files].map(file => file.name).join("\n")
       : value;
     dispatch(action, data, key, event);
-  });
+  }, plugins);
   // Miyabi subscribes first, so effects run after reconciliation.
   const stop = view.subscribe(sync);
   listen(root, "keydown", event => {
@@ -333,7 +343,10 @@ export function mount(root, view, dispatch) {
     if (event.target.closest(".ir-combo .ir-panel")) event.preventDefault();
   });
   listen(root, "input", event => {
-    if (event.target.matches('input[role="combobox"]')) openCombo(event.target, event.target.value);
+    if (!event.target.matches('input[role="combobox"]')) return;
+    // hydrate also reports a query from before the scripts ran. Nobody may be typing now.
+    if (event.target === document.activeElement) openCombo(event.target, event.target.value);
+    else closeCombo(event.target);
   });
   listen(root, "focusout", event => {
     if (event.target.matches('input[role="combobox"]')) closeCombo(event.target);

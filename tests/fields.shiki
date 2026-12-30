@@ -25,7 +25,7 @@ import iroha
   assert select.children[1].attrs.contains(("disabled", ""))
   assert select.children[1].children[0].children[0].text == "桜"
   let check = iroha.checkbox(iroha.Field { error: "Required", ..f }, true).children[0].children[0]
-  assert check.attrs.contains(("checked", ""))
+  assert check.check == Some(true)
   assert check.attrs.contains(("aria-describedby", "room-error"))
 }
 

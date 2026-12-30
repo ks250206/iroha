@@ -36,6 +36,7 @@ async function open(path, options) {
   page.setDefaultTimeout(10000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => message.text().startsWith("Miyabi:") && errors.push(message.text()));
   page.on("response", response => { if (response.status() >= 400) errors.push(response.url()); });
   await page.goto(origin + path);
   return { page, errors };
