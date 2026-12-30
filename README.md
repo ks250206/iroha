@@ -34,10 +34,10 @@ npm start
 
 ## アプリへの導入
 
-アプリと同じ親ディレクトリに Iroha を置き、上記の手順で依存関係を取得してからアプリ側で実行します。Miyabi は [PR #6](https://github.com/ks250206/miyabi/pull/6) のコミットに固定しています。カタログだけが kensa の [PR #2](https://github.com/ks250206/kensa/pull/2) に依存します。
+アプリと同じ親ディレクトリに Iroha を置き、上記の手順で依存関係を取得してからアプリ側で実行します。Miyabi は [PR #9](https://github.com/ks250206/miyabi/pull/9) のコミットに固定しています。カタログだけが kensa の [PR #2](https://github.com/ks250206/kensa/pull/2) に依存します。
 
 ```sh
-shiki add miyabi --git https://github.com/ks250206/miyabi.git --rev eb46d7e4a9920679f2884e4187c34d531b0e235f
+shiki add miyabi --git https://github.com/ks250206/miyabi.git --rev 851ef7d21de4f866ae5eb5a372430c74391370c4
 shiki add iroha --path ../iroha
 ```
 
@@ -85,6 +85,16 @@ cp ../iroha/styles/iroha.css public/
     });
 </script>
 </html>
+```
+
+通信や待ち時間があるアプリでは、Miyabi の `start` に Iroha の `mount` を渡します。`update` から処理を頼む書き方は、[Miyabi のガイド](https://ks250206.github.io/miyabi/guide/data/)にあります。
+
+```js
+import * as app from "./app.mjs";
+import { start } from "./host/app.mjs";
+import { mount } from "./host/iroha.mjs";
+
+start(document.querySelector("#app"), app, { mount });
 ```
 
 ## 部品とテーマ

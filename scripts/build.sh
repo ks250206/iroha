@@ -9,7 +9,7 @@ if [[ ! -d "$cache" ]]; then git init -q --bare "$cache"; fi
 if ! git -C "$cache" cat-file -e "$rev^{commit}" 2>/dev/null; then
   git -C "$cache" fetch --quiet --depth=1 https://github.com/ks250206/miyabi.git "$rev"
 fi
-for file in dom.mjs state.mjs; do
+for file in app.mjs dom.mjs state.mjs; do
   git -C "$cache" show "$rev:host/$file" > "dist/host/$file"
 done
 shiki build examples/catalog/src/lib.shiki --target js -o dist/catalog.mjs

@@ -6,7 +6,7 @@
       "name": "demos",
       "version": "0.1.0",
       "source": "root",
-      "sha256": "4f4be009c9ace9dc3fec5bbd485c7819c83ecb65ef8e88a8b1c36d60787c4744",
+      "sha256": "a1d00102e0d7672dfc1be9719f504bdea68ddcf66475ad5a6f996446614f1a09",
       "license": null,
       "effects": [],
       "dependencies": {
@@ -18,7 +18,7 @@
       "name": "iroha",
       "version": "0.1.0",
       "source": "path",
-      "sha256": "8414ff530b3a01444ce439cd9ac81f24ce53c6dc2778a3ce241883bea4369d23",
+      "sha256": "5c70337cc52c4c889df9b5fa5242baa072a052eff52cb7d3f655bc9adf9c2273",
       "license": "MIT",
       "effects": [],
       "dependencies": {
@@ -29,9 +29,9 @@
       "name": "miyabi",
       "version": "0.1.0",
       "source": "git",
-      "sha256": "d981e7f01aab18482b44555466ea26a395d67aba170ee0c2d5ca37f31693af47",
+      "sha256": "74310b71b3e1ce0fe85a73a5b38f16fb08c354a111818035dbd8fd5e01aecb43",
       "git": "https://github.com/ks250206/miyabi.git",
-      "rev": "eb46d7e4a9920679f2884e4187c34d531b0e235f",
+      "rev": "851ef7d21de4f866ae5eb5a372430c74391370c4",
       "license": "MIT",
       "effects": [],
       "dependencies": {}
