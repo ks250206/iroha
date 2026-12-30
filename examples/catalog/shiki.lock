@@ -6,7 +6,7 @@
       "name": "catalog",
       "version": "0.1.0",
       "source": "root",
-      "sha256": "6c3f2d3c0afc528eb95d320e4674e282586ac186eae1eb20b7c897f77bbe61d5",
+      "sha256": "5203cd729cc928d4b074d69db256cdd847e5a78a2af900048e15a60c4ae65231",
       "license": null,
       "effects": [],
       "dependencies": {
@@ -19,8 +19,8 @@
       "name": "iroha",
       "version": "0.1.0",
       "source": "path",
-      "sha256": "9934cc2f10d953b15f74e5de7c31d2f375abaa8b08b306f888dedc8cfb72f787",
-      "license": null,
+      "sha256": "87990028ddb294c783822f0ad1d52cc046f6924d0b93cf2f1034afc11d8ac9c8",
+      "license": "MIT",
       "effects": [],
       "dependencies": {
         "miyabi": 2
@@ -30,9 +30,9 @@
       "name": "miyabi",
       "version": "0.1.0",
       "source": "git",
-      "sha256": "635f20b923e71fe9b73f23aa1811cf42c57e80ae890135b6015ca74c13c043cb",
+      "sha256": "17fa7236921306a6306a323481acf74891bfadbdf2ee8fdd92f5404852faf970",
       "git": "https://github.com/ks250206/miyabi.git",
-      "rev": "e4a5e8690e47b9c45ea59f9dd8476fc00e0391bb",
+      "rev": "b7b173c3f8327489592595447b9468d911740a10",
       "license": null,
       "effects": [],
       "dependencies": {}
@@ -41,9 +41,9 @@
       "name": "kensa",
       "version": "0.1.0",
       "source": "git",
-      "sha256": "5a387b3df564a121645f4576295dc3aae3080cbc07166b32f733a6c4c29fc508",
+      "sha256": "47ba7078b32cf273dfdfdd2addf17926e7646a930d9f249a0c1e5f221ef4476d",
       "git": "https://github.com/ks250206/kensa.git",
-      "rev": "d6fa99461943ae70239eafd8a14cd29f802cc012",
+      "rev": "f5a81e710219eff942d804a4db6fa757c2a32ef0",
       "license": null,
       "effects": [],
       "dependencies": {}

@@ -8,7 +8,7 @@
 
 ## カタログを試す
 
-[Shiki CLI 0.14.0](https://github.com/ks250206/shiki-lang/releases/tag/v0.14.0)、Node.js 24、Git、Bash で動作確認しています。開発・ビルドとも Python は不要です。
+[Shiki CLI 0.14.1](https://github.com/ks250206/shiki-lang/releases/tag/v0.14.1)、Node.js 24、Git、Bash で動作確認しています。開発・ビルドとも Python は不要です。
 
 ```sh
 git clone https://github.com/ks250206/iroha.git
@@ -31,7 +31,7 @@ npm start
 アプリと同じ親ディレクトリに Iroha を置き、上記の手順で依存関係を取得してからアプリ側で実行します。Miyabi は [PR #2](https://github.com/ks250206/miyabi/pull/2) のコミットに固定しています。カタログだけが kensa の [PR #2](https://github.com/ks250206/kensa/pull/2) に依存します。
 
 ```sh
-shiki add miyabi --git https://github.com/ks250206/miyabi.git --rev e4a5e8690e47b9c45ea59f9dd8476fc00e0391bb
+shiki add miyabi --git https://github.com/ks250206/miyabi.git --rev b7b173c3f8327489592595447b9468d911740a10
 shiki add iroha --path ../iroha
 ```
 
@@ -110,3 +110,7 @@ scripts/check.sh
 カタログの「サーバーの検証結果」で主催者と参加者を入力し、「エラー応答を試す」を押します。[アプリ側の例](examples/catalog/web/app.mjs) は固定の応答を渡します。実際の HTTP 通信はアプリが行い、応答中の `path`、`code`、`args` を [receive](examples/catalog/src/lib.shiki) に渡します。
 
 `/organizer/name` は入れ子、`/guests/0/name` は配列の先頭です。空のパスや対応する欄のないエラーはフォーム全体に表示します。同じ欄のメッセージは受信順にまとめ、入力を保って最初の不正な項目にフォーカスします。日英の切り替えで表示を更新し、編集時には前の応答を消します。
+
+## ライセンス
+
+[MIT](LICENSE)。変更点は [CHANGELOG.md](CHANGELOG.md) に記録します。

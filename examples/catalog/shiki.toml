@@ -5,5 +5,5 @@ edition = "2026"
 
 [dependencies]
 iroha = { path = "../.." }
-miyabi = { git = "https://github.com/ks250206/miyabi.git", rev = "e4a5e8690e47b9c45ea59f9dd8476fc00e0391bb" }
-kensa = { git = "https://github.com/ks250206/kensa.git", rev = "d6fa99461943ae70239eafd8a14cd29f802cc012" }
+miyabi = { git = "https://github.com/ks250206/miyabi.git", rev = "b7b173c3f8327489592595447b9468d911740a10" }
+kensa = { git = "https://github.com/ks250206/kensa.git", rev = "f5a81e710219eff942d804a4db6fa757c2a32ef0" }
