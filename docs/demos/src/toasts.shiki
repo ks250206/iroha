@@ -1,0 +1,31 @@
+import iroha.{Button, Toast, Tone, button, toasts}
+import miyabi.{Node, el}
+
+pub struct Model {
+  pub items: Array[Toast] = [],
+  pub serial: Int = 0,
+}
+
+pub fn initial() -> Model { Model { .. } }
+
+fn add(m: Model, message: String, tone: Tone, timeout: Int) -> Model {
+  let serial = m.serial + 1
+  Model { items: m.items.push(Toast { id: serial.to_string(), message, tone, timeout }), serial }
+}
+
+pub fn update(m: Model, action: String, value: String) -> Model {
+  match action {
+    "save" => add(m, "予約を保存しました", Tone.Success, 4000),
+    "fail" => add(m, "送信できませんでした", Tone.Danger, 0),
+    "dismiss" => Model { items: m.items.iter().filter(fn(t: Toast) { t.id != value }).collect(), ..m },
+    _ => m,
+  }
+}
+
+pub fn view(m: Model) -> Node {
+  el("div", [
+    button(Button { label: "4秒で消える通知", action: "save", .. }),
+    button(Button { label: "閉じるまで残る通知", action: "fail", secondary: true, .. }),
+    toasts("通知", "閉じる", "dismiss", m.items),
+  ]).attr("class", "row")
+}

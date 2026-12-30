@@ -1,0 +1,17 @@
+import iroha.{Button, button, empty_state}
+import miyabi.{Node, el, text}
+
+pub fn initial() -> Bool { true }
+
+pub fn update(empty: Bool, action: String, _value: String) -> Bool {
+  if action == "clear" { false } else { empty }
+}
+
+pub fn view(empty: Bool) -> Node {
+  if !empty {
+    return el("p", [text("9件の予約を表示しています")]).attr("role", "status")
+  }
+  empty_state("条件に合う予約はありません", "期間や状態を変えてください。", [
+    button(Button { label: "絞り込みを解除", action: "clear", secondary: true, .. }),
+  ])
+}

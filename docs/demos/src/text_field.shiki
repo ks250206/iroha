@@ -1,0 +1,35 @@
+import iroha.{Field, InputKind, Bounds, text_field, input_field, text_area, number_field}
+import miyabi.{Node, el}
+
+pub struct Model {
+  pub title: String = "",
+  pub mail: String = "",
+  pub seats: String = "8",
+  pub note: String = "",
+}
+
+pub fn initial() -> Model { Model { .. } }
+
+pub fn update(m: Model, action: String, value: String) -> Model {
+  match action {
+    "title" => Model { title: value, ..m },
+    "mail" => Model { mail: value, ..m },
+    "seats" => Model { seats: value, ..m },
+    "note" => Model { note: value, ..m },
+    _ => m,
+  }
+}
+
+pub fn view(m: Model) -> Node {
+  let short = !m.title.is_empty() && m.title.len() < 2
+  let title = Field { id: "title", label: "予約名", action: "title", hint: "2文字以上", error: if short { "2文字以上で入力してください" } else { "" }, required: true, .. }
+  let mail = Field { id: "mail", label: "連絡先メール", action: "mail", autocomplete: "email", .. }
+  let seats = Field { id: "seats", label: "人数", action: "seats", .. }
+  let note = Field { id: "note", label: "備考", action: "note", .. }
+  el("div", [
+    text_field(title, m.title, "例）朝会"),
+    input_field(mail, InputKind.Email, m.mail, "name@example.com"),
+    number_field(seats, m.seats, Bounds { min: 1, max: 40, unit: "人", .. }),
+    text_area(note, m.note, "例）プロジェクターを使います", 3),
+  ]).attr("class", "stack")
+}

@@ -1,0 +1,16 @@
+import iroha.{Button, Field, Popover, button, checkbox_group, closes_popover, popover, toggle_value}
+import miyabi.{Node}
+
+pub fn initial() -> Array[String] { ["confirmed"] }
+
+pub fn update(shown: Array[String], action: String, value: String) -> Array[String] {
+  if action == "shown" { toggle_value(shown, value) } else { shown }
+}
+
+pub fn view(shown: Array[String]) -> Node {
+  let states = Field { id: "states", label: "表示する状態", action: "shown", .. }
+  popover(Popover { id: "filter", label: "絞り込み", .. }, [
+    checkbox_group(states, shown, [("confirmed", "確定"), ("pending", "承認待ち")]),
+    closes_popover("filter", button(Button { label: "閉じる", small: true, .. })),
+  ])
+}

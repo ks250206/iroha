@@ -1,0 +1,22 @@
+import iroha.{Button, button, steps}
+import miyabi.{Node, el}
+
+pub fn initial() -> Int { 1 }
+
+pub fn update(current: Int, action: String, _value: String) -> Int {
+  match action {
+    "back" => current - 1,
+    "next" => current + 1,
+    _ => current,
+  }
+}
+
+pub fn view(current: Int) -> Node {
+  el("div", [
+    steps("予約の手順", current, ["会議室", "詳細", "確認"]),
+    el("div", [
+      button(Button { label: "戻る", action: "back", secondary: true, disabled: current == 0, .. }),
+      button(Button { label: if current == 2 { "予約する" } else { "進む" }, action: "next", disabled: current == 3, .. }),
+    ]).attr("class", "row"),
+  ]).attr("class", "stack")
+}

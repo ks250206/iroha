@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "abiVersion": 4,
+  "packages": [
+    {
+      "name": "demos",
+      "version": "0.1.0",
+      "source": "root",
+      "sha256": "3c3dc22b159f98998e022e615bcb71698bdf4b03991cc2f55f87af3f653e9449",
+      "license": null,
+      "effects": [],
+      "dependencies": {
+        "iroha": 1,
+        "miyabi": 2
+      }
+    },
+    {
+      "name": "iroha",
+      "version": "0.1.0",
+      "source": "path",
+      "sha256": "b6d5747dc0c0d9250fd884947795244b635ad791ce5446986aa94b4dfadcce2f",
+      "license": "MIT",
+      "effects": [],
+      "dependencies": {
+        "miyabi": 2
+      }
+    },
+    {
+      "name": "miyabi",
+      "version": "0.1.0",
+      "source": "git",
+      "sha256": "923821d0977958fd16ea2932868fd93e24053dd7bf652258e617c7668c684ef1",
+      "git": "https://github.com/ks250206/miyabi.git",
+      "rev": "7598594a7527dc8e26cd18bba9cf5b19bddb6cfd",
+      "license": "MIT",
+      "effects": [],
+      "dependencies": {}
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+import iroha.{Field, Bounds, slider}
+import miyabi.{Node}
+
+pub fn initial() -> Int { 8 }
+
+pub fn update(people: Int, action: String, value: String) -> Int {
+  if action == "people" { value.to_int().unwrap_or(people) } else { people }
+}
+
+pub fn view(people: Int) -> Node {
+  let field = Field { id: "people", label: "人数", action: "people", .. }
+  slider(field, people, Bounds { min: 1, max: 40, unit: "人", .. })
+}

@@ -1,0 +1,33 @@
+---
+title: カードと統計
+description: 内容をまとめる枠と、大きな数値の表示
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="card" />
+
+`card` は、見出しと説明の付いた枠です。中には任意の部品を置けます。`stat` は、数値を 1 つ大きく表示します。
+
+## API
+
+<Api names={["card", "Card", "stat", "Tone"]} />
+
+| `Card` のフィールド | 説明 |
+| --- | --- |
+| `title` | 見出しです。 |
+| `description` | 見出しの下に出す説明です。 |
+| `level` | 見出しの階層です。1 から 6 で指定します。前後の見出しに合わせてください。 |
+
+`Tone` は、状態を色で示す部品に共通の型です。
+
+| 値 | 用途 |
+| --- | --- |
+| `Neutral` | 状態を強調しない表示 |
+| `Accent` | お知らせ、新着 |
+| `Success` | 完了、確定 |
+| `Warning` | 確認が必要な状態 |
+| `Danger` | 失敗、期限切れ |
+
+色だけでは伝わらない人もいるため、状態は必ず文字でも書きます。

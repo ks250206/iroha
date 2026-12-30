@@ -1,0 +1,14 @@
+import iroha.{Field, combobox}
+import miyabi.{Node}
+
+pub fn initial() -> String { "" }
+
+pub fn update(owner: String, action: String, value: String) -> String {
+  if action == "owner" { value } else { owner }
+}
+
+pub fn view(owner: String) -> Node {
+  let field = Field { id: "owner", label: "主催者", action: "owner", hint: "名前の一部で絞り込めます", .. }
+  let people = [("aoi", "佐藤 葵"), ("ren", "高橋 蓮"), ("mina", "Mina Park"), ("alex", "Alex Chen"), ("yui", "田中 結衣")]
+  combobox(field, owner, people, "名前で検索", "該当する人がいません")
+}

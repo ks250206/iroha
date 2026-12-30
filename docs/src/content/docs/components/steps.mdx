@@ -1,0 +1,17 @@
+---
+title: 手順
+description: 複数の画面にまたがる手続きの進み具合
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="steps" />
+
+`current` は現在の位置で、0 から数えます。項目の数と同じ値を渡すと、すべて完了した表示になります。
+
+表示だけの部品なので、項目を押しても移動しません。前後へ移るボタンは別に置きます。
+
+## API
+
+<Api names={["steps"]} />

@@ -1,0 +1,34 @@
+import iroha.{Button, Confirm, button, confirm}
+import miyabi.{Node, el, text}
+
+pub struct Model {
+  pub asking: Bool = false,
+  pub cancelled: Bool = false,
+}
+
+pub fn initial() -> Model { Model { .. } }
+
+pub fn update(m: Model, action: String, _value: String) -> Model {
+  match action {
+    "ask" => Model { asking: true, ..m },
+    "keep" => Model { asking: false, ..m },
+    "cancel" => Model { asking: false, cancelled: true },
+    "restore" => initial(),
+    _ => m,
+  }
+}
+
+pub fn view(m: Model) -> Node {
+  let question = Confirm {
+    id: "cancel-booking", open: m.asking, title: "予約を取り消しますか？",
+    message: "「朝会」を取り消します。この操作は元に戻せません。",
+    confirm_label: "取り消す", confirm_action: "cancel", cancel_label: "残す", cancel_action: "keep", ..
+  }
+  let status = if m.cancelled { "取り消しました" } else { "朝会、4月8日 9:00" }
+  let trigger = if m.cancelled {
+    button(Button { label: "見本を戻す", action: "restore", secondary: true, .. })
+  } else {
+    button(Button { label: "予約を取り消す", action: "ask", secondary: true, danger: true, .. })
+  }
+  el("div", [el("span", [text(status)]).attr("role", "status"), trigger, confirm(question)]).attr("class", "row")
+}

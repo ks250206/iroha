@@ -1,0 +1,8 @@
+[package]
+name = "demos"
+version = "0.1.0"
+edition = "2026"
+
+[dependencies]
+iroha = { path = "../.." }
+miyabi = { git = "https://github.com/ks250206/miyabi.git", rev = "7598594a7527dc8e26cd18bba9cf5b19bddb6cfd" }

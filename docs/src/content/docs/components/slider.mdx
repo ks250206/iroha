@@ -1,0 +1,17 @@
+---
+title: スライダー
+description: おおよその整数をつまみで選ぶ入力欄
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="slider" />
+
+つまみを動かすたびに、整数を文字列で渡します。アプリでは `to_int()` で変換します。正確な値を打ち込む必要があるときは、[数値の入力欄](../text-field/)を使います。
+
+## API
+
+<Api names={["slider"]} />
+
+範囲と単位は `Bounds` で指定します。各フィールドの意味は、[テキスト入力の API](../text-field/#api) にあります。

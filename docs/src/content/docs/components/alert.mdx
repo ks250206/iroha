@@ -1,0 +1,25 @@
+---
+title: お知らせ
+description: ページの中に表示するメッセージ
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="alert" />
+
+内容に合う位置へ置き、必要な間は表示しておきます。操作の結果を短く伝えるだけなら、[トースト](../toasts/)を使います。
+
+`Tone.Danger` は、読み上げの途中に割り込んで伝えます。ほかの種類は、読み上げの切れ目を待ちます。
+
+## API
+
+<Api names={["alert", "Alert"]} />
+
+| フィールド | 説明 |
+| --- | --- |
+| `title` | 見出しです。 |
+| `message` | 詳しい説明です。 |
+| `tone` | 状態の種類です。使い分けは[カードと統計](../card/#api)にあります。 |
+| `close_action` | 閉じるボタンの操作名です。空ならボタンを出しません。 |
+| `close_label` | 閉じるボタンの読み上げに使います。 |

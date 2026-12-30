@@ -1,0 +1,30 @@
+---
+import { exports } from './api.mjs'
+
+// Link each name to the page that documents it.
+const pages = import.meta.glob<string>('./content/docs/components/*.mdx', { query: '?raw', import: 'default', eager: true })
+const guides = import.meta.glob<string>('./content/docs/guide/*.mdx', { query: '?raw', import: 'default', eager: true })
+const where = new Map<string, { href: string, title: string }>()
+for (const [path, source] of Object.entries({ ...pages, ...guides })) {
+  const href = '../../' + path.replace('./content/docs/', '').replace('.mdx', '/')
+  const title = source.match(/^title: (.+)$/m)![1]
+  for (const [, names] of source.matchAll(/<Api names=\{(\[.*?\])\}/g)) {
+    for (const name of JSON.parse(names)) if (!where.has(name)) where.set(name, { href, title })
+  }
+}
+const missing = exports.filter(item => !where.has(item.name)).map(item => item.name)
+if (missing.length) throw new Error('No page documents: ' + missing.join(', '))
+const items = [...exports].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || (a.name < b.name ? -1 : 1))
+const kinds = [
+  { title: '関数', rows: items.filter(item => item.signature.startsWith('pub fn')) },
+  { title: '型', rows: items.filter(item => !item.signature.startsWith('pub fn')) },
+]
+---
+
+{kinds.map(({ title, rows }) => (
+  <h2 id={title}>{title}</h2>
+  <table>
+    <thead><tr><th scope="col">名前</th><th scope="col">説明のあるページ</th></tr></thead>
+    <tbody>{rows.map(({ name }) => <tr><td><code>{name}</code></td><td><a href={where.get(name)!.href}>{where.get(name)!.title}</a></td></tr>)}</tbody>
+  </table>
+))}

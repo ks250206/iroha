@@ -1,0 +1,12 @@
+import iroha.{Pagination, pagination}
+import miyabi.{Node}
+
+pub fn initial() -> Int { 4 }
+
+pub fn update(page: Int, action: String, value: String) -> Int {
+  if action == "page" { value.to_int().unwrap_or(page) } else { page }
+}
+
+pub fn view(page: Int) -> Node {
+  pagination(Pagination { label: "予約のページ", page, pages: 12, action: "page", previous: "前へ", next: "次へ" })
+}

@@ -1,0 +1,16 @@
+import iroha.{Alert, Tone, alert}
+import miyabi.{Node, el, when}
+
+pub fn initial() -> Bool { true }
+
+pub fn update(shown: Bool, action: String, _value: String) -> Bool {
+  if action == "close" { false } else { shown }
+}
+
+pub fn view(shown: Bool) -> Node {
+  let news = alert(Alert { title: "4月29日は休館日です", message: "予約の変更は4月24日までにお願いします。", close_action: "close", close_label: "お知らせを閉じる", .. })
+  el("div", when(shown, news).concat([
+    alert(Alert { title: "予約を確定しました", tone: Tone.Success, .. }),
+    alert(Alert { title: "残り2席です", tone: Tone.Warning, .. }),
+  ])).attr("class", "stack")
+}

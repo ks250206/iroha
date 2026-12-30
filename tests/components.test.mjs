@@ -404,3 +404,15 @@ test("server HTML agrees with the mounted catalog", async t => {
     assert.deepEqual(server, mounted);
   }
 });
+
+test("dialogs stay centered in a page that resets margins", async t => {
+  const page = await open(t);
+  // Many sites start with this rule, and it also removes the browser's own dialog margins.
+  await page.addStyleTag({ content: "* { margin: 0 }" });
+  await page.locator("#open").click();
+  const gaps = () => page.locator("dialog[open]").evaluate(el => {
+    const box = el.getBoundingClientRect();
+    return [box.left - (document.documentElement.clientWidth - box.right), box.top - (innerHeight - box.bottom)].map(Math.abs);
+  });
+  for (const gap of await gaps()) assert.ok(gap < 2, "off center by " + gap);
+});

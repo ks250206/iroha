@@ -1,0 +1,26 @@
+import iroha.{Field, radio_group, segmented}
+import miyabi.{Node, el}
+
+pub struct Model {
+  pub layout: String = "",
+  pub length: String = "60",
+}
+
+pub fn initial() -> Model { Model { .. } }
+
+pub fn update(m: Model, action: String, value: String) -> Model {
+  match action {
+    "layout" => Model { layout: value, ..m },
+    "length" => Model { length: value, ..m },
+    _ => m,
+  }
+}
+
+pub fn view(m: Model) -> Node {
+  let layout = Field { id: "layout", label: "机の配置", action: "layout", required: true, .. }
+  let length = Field { id: "length", label: "利用時間", action: "length", .. }
+  el("div", [
+    radio_group(layout, m.layout, [("meeting", "会議"), ("school", "スクール"), ("theater", "シアター")]),
+    segmented(length, m.length, [("30", "30分"), ("60", "60分"), ("90", "90分")]),
+  ]).attr("class", "stack")
+}

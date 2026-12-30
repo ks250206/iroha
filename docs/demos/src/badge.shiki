@@ -1,0 +1,19 @@
+import iroha.{Tone, avatar, badge}
+import miyabi.{Node, el}
+
+pub fn initial() -> Int { 0 }
+
+pub fn update(model: Int, _action: String, _value: String) -> Int { model }
+
+pub fn view(_model: Int) -> Node {
+  el("div", [
+    el("div", [
+      badge("下書き", Tone.Neutral),
+      badge("新着", Tone.Accent),
+      badge("確定", Tone.Success),
+      badge("承認待ち", Tone.Warning),
+      badge("期限切れ", Tone.Danger),
+    ]).attr("class", "row"),
+    el("div", [avatar("佐藤 葵"), avatar("Mina Park"), avatar("Alex Chen"), avatar("経理部")]).attr("class", "row"),
+  ]).attr("class", "stack")
+}

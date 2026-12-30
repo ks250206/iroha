@@ -1,0 +1,19 @@
+---
+title: バッジとアバター
+description: 状態を示す短いラベルと、名前の頭文字
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="badge" />
+
+`avatar` は、名前から頭文字を 1〜2 文字取り出し、名前に応じた色で表示します。空白で区切った名前では、それぞれの先頭の文字を使います。読み上げソフトには名前全体を伝えます。
+
+隣に名前を文字で表示するときは、同じ名前が 2 回読み上げられます。
+
+## API
+
+<Api names={["badge", "avatar"]} />
+
+`Tone` の使い分けは、[カードと統計](../card/#api)にあります。

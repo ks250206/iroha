@@ -1,0 +1,20 @@
+import iroha.{Button, Dialog, button, drawer}
+import miyabi.{Node, el, text}
+
+pub fn initial() -> Bool { false }
+
+pub fn update(open: Bool, action: String, _value: String) -> Bool {
+  match action {
+    "open" => true,
+    "close" => false,
+    _ => open,
+  }
+}
+
+pub fn view(open: Bool) -> Node {
+  let options = Dialog { id: "detail", title: "予約の詳細", open, close_label: "閉じる", close_action: "close", .. }
+  el("div", [
+    button(Button { label: "詳細を開く", action: "open", secondary: true, .. }),
+    drawer(options, [el("p", [text("桜の間、4月8日 13:00 から 14:00 まで")])]),
+  ])
+}

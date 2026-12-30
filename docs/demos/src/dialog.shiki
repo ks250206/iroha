@@ -1,0 +1,33 @@
+import iroha.{Button, Dialog, Field, button, dialog, text_field}
+import miyabi.{Node, el, text}
+
+pub struct Model {
+  pub open: Bool = false,
+  pub title: String = "朝会",
+  pub draft: String = "",
+}
+
+pub fn initial() -> Model { Model { .. } }
+
+pub fn update(m: Model, action: String, value: String) -> Model {
+  match action {
+    "open" => Model { open: true, draft: m.title, ..m },
+    "draft" => Model { draft: value, ..m },
+    "save" => Model { open: false, title: m.draft, ..m },
+    "close" => Model { open: false, ..m },
+    _ => m,
+  }
+}
+
+pub fn view(m: Model) -> Node {
+  let options = Dialog { id: "edit", title: "予約名の変更", open: m.open, close_label: "閉じる", close_action: "close", initial_focus: "edit-title" }
+  let form = el("form", [
+    text_field(Field { id: "edit-title", label: "予約名", action: "draft", .. }, m.draft, ""),
+    button(Button { label: "保存", submit: true, .. }),
+  ]).attr("class", "stack").on("submit.prevent", "save")
+  el("div", [
+    el("span", [text("予約名：" + m.title)]),
+    button(Button { label: "変更", action: "open", secondary: true, .. }),
+    dialog(options, [form]),
+  ]).attr("class", "row")
+}

@@ -304,7 +304,7 @@ fieldset[aria-invalid="true"] > .ir-segments { border-color: var(--ir-error) }
 @keyframes ir-rise { from { opacity: 0; translate: 0 10px } }
 
 .ir-dialog {
-  background: var(--ir-panel); color: var(--ir-text); border: 1px solid var(--ir-line);
+  margin: auto; background: var(--ir-panel); color: var(--ir-text); border: 1px solid var(--ir-line);
   border-radius: calc(2 * var(--ir-radius)); width: min(440px, 92vw);
   padding: var(--ir-space-4); max-height: 90dvh; overscroll-behavior: contain;
 }

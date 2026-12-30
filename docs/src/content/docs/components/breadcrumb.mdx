@@ -1,0 +1,17 @@
+---
+title: パンくずリスト
+description: 現在のページまでの階層を示すリンク
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="breadcrumb" />
+
+リンク先と表示名の組を、上の階層から順に渡します。最後の項目は現在のページなので、リンクになりません。
+
+リンクになるのは、`/`、`#`、`?`、`./`、`../`、`https://`、`http://` で始まるものだけです。`javascript:` などは文字だけを表示します。
+
+## API
+
+<Api names={["breadcrumb"]} />

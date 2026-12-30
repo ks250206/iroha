@@ -1,0 +1,32 @@
+import iroha.{Field, Calendar, date_picker, pick_range, japanese_calendar}
+import miyabi.{Node}
+
+pub struct Model {
+  pub start: String = "2026-04-06",
+  pub end: String = "2026-04-10",
+  pub month: String = "2026-04",
+}
+
+fn closed_days() -> Array[String] { ["2026-04-18", "2026-04-29"] }
+
+pub fn initial() -> Model { Model { .. } }
+
+pub fn update(m: Model, action: String, value: String) -> Model {
+  match action {
+    "period" => {
+      let (start, end) = pick_range(m.start, m.end, value, closed_days())
+      Model { start, end, ..m }
+    },
+    "month" => Model { month: value, ..m },
+    _ => m,
+  }
+}
+
+pub fn view(m: Model) -> Node {
+  let field = Field { id: "period", label: "期間", action: "period", .. }
+  let calendar = Calendar {
+    id: "period-calendar", month: m.month, month_action: "month", labels: japanese_calendar(),
+    range: true, start: m.start, end: m.end, unavailable: closed_days(), ..
+  }
+  date_picker(field, calendar, "期間を選択")
+}

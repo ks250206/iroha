@@ -1,0 +1,23 @@
+---
+title: ツールチップ
+description: ポインターを重ねるかフォーカスしたときの補足
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="tooltip" />
+
+キーボードでも表示できるように、ボタンなどフォーカスできる要素に付けます。<kbd>Esc</kbd> で隠せます。
+
+タッチ操作では表示しにくいため、操作に欠かせない説明は、最初から見える文字で書いてください。
+
+## API
+
+<Api names={["tooltip"]} />
+
+| 引数 | 説明 |
+| --- | --- |
+| `id` | ページ内で一意な ID です。 |
+| `message` | 補足の文です。 |
+| `child` | 補足を付ける要素です。 |

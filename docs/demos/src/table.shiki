@@ -1,0 +1,53 @@
+import iroha.{Button, Column, Sort, Table, button, table, toggle_all, toggle_value}
+import miyabi.{Node, el, text}
+
+pub struct Booking {
+  pub id: String,
+  pub title: String,
+  pub people: Int,
+}
+
+pub struct Model {
+  pub rows: Array[Booking],
+  pub selected: Array[String] = [],
+  pub descending: Bool = false,
+}
+
+pub fn initial() -> Model {
+  Model { rows: [
+    Booking { id: "b1", title: "採用面接", people: 3 },
+    Booking { id: "b2", title: "定例ミーティング", people: 8 },
+    Booking { id: "b3", title: "全体会議", people: 24 },
+  ], ..
+  }
+}
+
+fn keys(m: Model) -> Array[String] { m.rows.iter().map(fn(b: Booking) { b.id }).collect() }
+
+pub fn update(m: Model, action: String, value: String) -> Model {
+  match action {
+    "sort" => {
+      let sign = if m.descending { 1 } else { -1 }
+      Model { rows: m.rows.sort_by_key(fn(b: Booking) { sign * b.people }), descending: !m.descending, ..m }
+    },
+    // The checkbox in the heading reports an empty string.
+    "select" => Model { selected: if value.is_empty() { toggle_all(m.selected, keys(m)) } else { toggle_value(m.selected, value) }, ..m },
+    "remove" => Model { rows: m.rows.iter().filter(fn(b: Booking) { !m.selected.contains(b.id) }).collect(), selected: [], ..m },
+    _ => m,
+  }
+}
+
+pub fn view(m: Model) -> Node {
+  let options = Table {
+    id: "bookings", caption: "予約一覧", sort_action: "sort",
+    columns: [
+      Column { id: "title", label: "予約名", .. },
+      Column { id: "people", label: "人数", numeric: true, sortable: true, sort: if m.descending { Sort.Descending } else { Sort.Ascending } },
+    ],
+    select_action: "select", selected: m.selected, select_label: "選択：", select_all_label: "すべて選択",
+  }
+  let mut rows: Array[(String, Array[Node])] = []
+  for b in m.rows { rows = rows.push((b.id, [text(b.title), text(b.people.to_string() + "人")])) }
+  let remove = button(Button { label: m.selected.len().to_string() + "件を削除", action: "remove", danger: true, disabled: m.selected.is_empty(), .. })
+  el("div", [table(options, rows), remove]).attr("class", "stack")
+}

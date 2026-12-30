@@ -1,0 +1,19 @@
+---
+title: ラジオボタン
+description: いくつかの選択肢を並べて 1 つを選ぶ入力欄
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="radio" />
+
+`radio_group` と `segmented` は、見た目だけが異なります。`segmented` は短い選択肢を横一列に並べるので、2〜4 個で文字数の少ないものに使います。
+
+矢印キーで選択肢を移動し、移動した時点で選びます。<kbd>Tab</kbd> では、グループ全体を 1 つの項目として通過します。
+
+## API
+
+<Api names={["radio_group", "segmented"]} />
+
+`value` に空文字を渡すと、どれも選ばれていない状態になります。`f` の設定は、[テキスト入力の共通の設定](../text-field/#共通の設定)と同じです。

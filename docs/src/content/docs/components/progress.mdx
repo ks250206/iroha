@@ -1,0 +1,17 @@
+---
+title: 進捗と読み込み中
+description: 進み具合、待ち時間、読み込み前の仮表示
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="progress" />
+
+- `progress` は、全体の量がわかる処理に使います。割合は部品が計算します。
+- `spinner` は、終わる時期がわからない処理に使います。文は読み上げソフトにも伝わります。
+- `skeleton` は、読み込み後の配置を灰色の線で示します。飾りなので、読み上げソフトには伝わりません。`spinner` などで読み込み中と伝えてください。
+
+## API
+
+<Api names={["progress", "spinner", "skeleton"]} />

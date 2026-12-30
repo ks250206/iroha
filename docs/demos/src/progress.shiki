@@ -1,0 +1,17 @@
+import iroha.{Button, button, progress, skeleton, spinner}
+import miyabi.{Node, el}
+
+pub fn initial() -> Int { 40 }
+
+pub fn update(done: Int, action: String, _value: String) -> Int {
+  if action == "next" { (done + 20) % 120 } else { done }
+}
+
+pub fn view(done: Int) -> Node {
+  el("div", [
+    progress("アップロード", done, 100),
+    button(Button { label: "進める", action: "next", secondary: true, small: true, .. }),
+    spinner("予約を読み込んでいます"),
+    skeleton(3),
+  ]).attr("class", "stack")
+}

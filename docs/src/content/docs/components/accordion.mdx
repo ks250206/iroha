@@ -1,0 +1,21 @@
+---
+title: アコーディオン
+description: 見出しを押して内容を開閉する
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="accordion" />
+
+開閉の状態はブラウザが持つため、アプリに操作は届きません。`group` に名前を付けると、1 つを開いたときにほかが閉じます。空文字なら、いくつでも開けます。
+
+## API
+
+<Api names={["accordion", "Section"]} />
+
+| フィールド | 説明 |
+| --- | --- |
+| `title` | 見出しです。 |
+| `content` | 開いたときに見せる内容です。 |
+| `open` | 最初から開いておきます。 |

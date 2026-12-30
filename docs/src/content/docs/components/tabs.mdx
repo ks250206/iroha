@@ -1,0 +1,32 @@
+---
+title: タブ
+description: 同じ場所に表示する内容を切り替える
+---
+
+import Demo from '~/Demo.astro'
+import Api from '~/Api.astro'
+
+<Demo name="tabs" />
+
+タブを選ぶと、その `id` を渡します。選ばれていない内容もページに残るため、入力途中の値は消えません。
+
+## キーボード操作
+
+| キー | 動作 |
+| --- | --- |
+| <kbd>←</kbd> <kbd>→</kbd> | 前後のタブへ移り、その内容を表示します。 |
+| <kbd>Home</kbd> <kbd>End</kbd> | 最初と最後のタブへ移ります。 |
+| <kbd>Tab</kbd> | 選択中のタブから、その内容へ移ります。 |
+
+## API
+
+<Api names={["tabs", "Tabs", "Tab"]} />
+
+| `Tabs` のフィールド | 説明 |
+| --- | --- |
+| `id` | ページ内で一意な ID です。 |
+| `label` | タブ全体の名前です。読み上げに使います。 |
+| `selected` | 選択中のタブの `id` です。 |
+| `action` | 選んだタブの `id` を渡す操作名です。 |
+
+`Tab` には `id`、見出しの `label`、内容の `content` を渡します。
