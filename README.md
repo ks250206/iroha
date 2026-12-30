@@ -180,7 +180,7 @@ npm ci
 npm run dev
 ```
 
-公開と同じ状態は `SHIKI_BASE=/iroha/ npm run build` と `SHIKI_BASE=/iroha/ npm test` で検査します。リンク切れ、説明のないフィールド、実演の起動、明暗両テーマのアクセシビリティを調べます。
+公開と同じ状態は `SHIKI_BASE=/iroha/ npm run build` と `SHIKI_BASE=/iroha/ npm test` で検査します。導入手順の実行、リンク切れ、説明のないフィールド、実演の起動、明暗両テーマのアクセシビリティを調べます。
 
 ## サーバーから届いた複数のエラー
 

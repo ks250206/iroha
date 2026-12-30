@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 
 process.chdir(new URL("..", import.meta.url).pathname);
@@ -47,4 +50,22 @@ test("the guide uses the Miyabi commit that Iroha uses", () => {
   const rev = read("../shiki.toml").match(/miyabi.*rev = "(\w+)"/)[1];
   assert.ok(read("src/content/docs/guide/start.mdx").includes("--rev " + rev));
   assert.ok(read("demos/shiki.toml").includes(rev));
+});
+
+test("the steps of the first guide work as written", () => {
+  const folder = mkdtempSync(join(tmpdir(), "guide-"));
+  try {
+    symlinkSync(resolve(".."), join(folder, "iroha"));
+    const blocks = text => [...text.matchAll(/^```(\w+)(?: title="(.+?)")?\n(.*?)^```/gms)].map(([, , file, code]) => ({ file, code }));
+    let script = "set -e\n";
+    for (const { file, code } of blocks(sources.find(([file]) => file === "guide/start.mdx")[1])) {
+      // Use this checkout, and leave out the steps that need the network or do not end.
+      script += file ? `mkdir -p "$(dirname ${file})"\ncat > ${file} <<'GUIDE'\n${code}GUIDE\n`
+        : code.replace(/^(git clone|\(cd|npx) .*\n/gm, "");
+    }
+    execFileSync("bash", ["-c", script + "shiki check ."], { cwd: folder, stdio: "pipe" });
+    assert.ok(existsSync(join(folder, "rooms/public/app.mjs")));
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
 });
