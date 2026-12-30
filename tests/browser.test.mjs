@@ -142,3 +142,24 @@ test("axe checks for both themes and validation in the modal", async t => {
   await page.locator("#booking-name-error").waitFor();
   await audit();
 });
+
+test("server issues retain inputs, announce all messages and focus the first field", async t => {
+  const page = await open(t);
+  const form = page.locator("#server-form");
+  await page.fill("#server-owner", "Li");
+  await page.fill("#server-guest", "A");
+  await form.getByRole("button").click();
+  assert.equal(await page.evaluate(() => document.activeElement.id), "server-owner");
+  assert.equal(await form.getByRole("alert").count(), 3);
+  assert.equal(await page.getAttribute("#server-guest", "aria-describedby"), "server-guest-error");
+  assert.match(await page.innerText("#server-guest-error"), /重複.*2文字/);
+  assert.match(await page.innerText("#server-error"), /時間帯/);
+  await page.getByRole("button", { name: "EN", exact: true }).click();
+  assert.match(await page.innerText("#server-owner-error"), /3 characters/);
+  assert.match(await page.innerText("#server-guest-error"), /Duplicate.*2 characters/);
+  assert.match(await page.innerText("#server-error"), /unavailable/);
+  assert.equal(await page.inputValue("#server-owner"), "Li");
+  assert.equal(await page.inputValue("#server-guest"), "A");
+  await page.fill("#server-owner", "Lin");
+  assert.equal(await form.getByRole("alert").count(), 0);
+});

@@ -21,6 +21,9 @@ pub struct Model {
   pub booking: Form,
   pub draft: Form,
   pub forms: Array[Form],
+  pub organizer: String = "",
+  pub guest: String = "",
+  pub received: Array[kensa.Issue] = [],
 }
 
 pub fn initial() -> Model {
@@ -32,7 +35,7 @@ pub fn initial() -> Model {
       Form { id: "disabled", name: "Team Sync", room: "fuji", disabled: true, reminder: false, .. },
       Form { id: "sending", name: "Planning", room: "kaede", busy: true, reminder: true, .. },
       Form { id: "error", name: "A", room: "sakura", reminder: false, validated: true, .. },
-    ],
+    ], ..
   }
 }
 
@@ -68,6 +71,12 @@ fn edit(f: Form, action: String, value: String) -> Form {
 }
 
 pub fn update(m: Model, action: String, value: String, key: String) -> Model {
+  if action == "organizer" {
+    return Model { organizer: value, received: [], ..m }
+  }
+  if action == "guest" {
+    return Model { guest: value, received: [], ..m }
+  }
   if action == "language" {
     return Model { english: value == "en", ..m }
   }
@@ -143,6 +152,50 @@ fn form(f: Form, en: Bool, editing: Bool) -> Node {
   ]).attr("novalidate", "").on("submit.prevent", "submit").keyed(f.id)
 }
 
+/// The host passes the response data. Keep the original input and issue order.
+pub fn receive(m: Model, errors: Array[kensa.Issue]) -> Model {
+  Model { received: errors, ..m }
+}
+
+fn message(en: Bool, issue: kensa.Issue) -> String {
+  match issue.code {
+    "required" => tr(en, "入力してください", "This field is required"),
+    "min_length" => {
+      let count = issue.args.get(0).unwrap_or("2")
+      tr(en, count + "文字以上で入力してください", "Enter at least " + count + " characters")
+    },
+    "duplicate" => tr(en, "参加者が重複しています", "Duplicate participant"),
+    "unavailable" => tr(en, "この時間帯は予約できません", "This time is unavailable"),
+    _ => tr(en, "入力内容を確認してください", "Check your entry"),
+  }
+}
+
+fn server_form(m: Model) -> Node {
+  let en = m.english
+  let mut organizer: Array[String] = []
+  let mut guest: Array[String] = []
+  let mut general: Array[String] = []
+  for issue in m.received {
+    let msg = message(en, issue)
+    match issue.path {
+      "/organizer/name" => { organizer = organizer.push(msg) },
+      "/guests/0/name" => { guest = guest.push(msg) },
+      _ => { general = general.push(msg) },
+    }
+  }
+  let owner = iroha.Field { id: "server-owner", label: tr(en, "主催者", "Organizer"), action: "organizer", error: organizer.join(" / "), .. }
+  let first = iroha.Field { id: "server-guest", label: tr(en, "参加者 1", "Guest 1"), action: "guest", error: guest.join(" / "), .. }
+  let mut children = [
+    iroha.text_field(owner, m.organizer, ""),
+    iroha.text_field(first, m.guest, ""),
+    iroha.button(iroha.Button { label: tr(en, "エラー応答を試す", "Simulate error response"), submit: true, .. }),
+  ]
+  if !general.is_empty() {
+    children = children.push(iroha.field_error("server", general.join(" / ")).attr("tabindex", "-1"))
+  }
+  el("form", children).attr("id", "server-form").attr("class", "server-example").on("submit.prevent", "simulate")
+}
+
 fn language(code: String, label: String, selected: Bool) -> Node {
   el("button", [text(label)]).attr("type", "button").attr("lang", code).attr("value", code).attr("aria-pressed", selected.to_string()).on("click", "language")
 }
@@ -183,6 +236,8 @@ pub fn view(m: Model) -> Node {
     el("div", [text(summary)]).attr("role", "status"),
     el("h2", [text(tr(en, "入力状態の比較", "Form states"))]),
     el("div", cards).attr("class", "cards"),
+    el("h2", [text(tr(en, "サーバーの検証結果", "Server validation"))]),
+    server_form(m),
     iroha.dialog(modal, [form(m.draft, en, m.booking.saved)]),
   ]).attr("class", "wrap")
   el("div", [navbar(m), body]).attr("class", "iroha").attr("lang", lang).attr("data-theme", theme)

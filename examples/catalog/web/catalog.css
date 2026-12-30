@@ -66,3 +66,4 @@ form { display: grid; gap: var(--ir-space-3) }
   .cards { grid-template-columns: 1fr }
   .ir-input { font-size: 16px }
 }
+.server-example { display: grid; gap: 1rem; max-width: 32rem; padding-bottom: 2rem }
