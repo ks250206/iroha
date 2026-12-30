@@ -19,7 +19,7 @@
       "name": "iroha",
       "version": "0.1.0",
       "source": "path",
-      "sha256": "40f02b347a898cddad9f003d7f4e324c9ad391f16f46278c6ff1cdf98e9a33d4",
+      "sha256": "cc18805adaba6039960ac6d16928aad787ef10e0f05a3d384061592d150fc878",
       "license": "MIT",
       "effects": [],
       "dependencies": {

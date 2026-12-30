@@ -1,6 +1,7 @@
 import miyabi.{Node, el, text}
 import iroha
 import kensa
+import gallery
 import std.serde
 
 pub struct Form {
@@ -24,12 +25,13 @@ pub struct Model {
   pub organizer: String = "",
   pub guest: String = "",
   pub received: Array[kensa.Issue] = [],
+  pub gallery: gallery.Gallery,
 }
 
 pub fn initial() -> Model {
   let empty = Form { id: "booking", name: "", room: "", reminder: false, .. }
   Model {
-    english: false, dark: false, open: false, booking: empty, draft: empty,
+    gallery: gallery.initial(), english: false, dark: false, open: false, booking: empty, draft: empty,
     forms: [
       Form { id: "normal", name: "Design Review", room: "sakura", reminder: true, .. },
       Form { id: "disabled", name: "Team Sync", room: "fuji", disabled: true, reminder: false, .. },
@@ -71,6 +73,9 @@ fn edit(f: Form, action: String, value: String) -> Form {
 }
 
 pub fn update(m: Model, action: String, value: String, key: String) -> Model {
+  if action.starts_with("g:") {
+    return Model { gallery: gallery.update(m.gallery, action.replace("g:", ""), value), ..m }
+  }
   if action == "organizer" {
     return Model { organizer: value, received: [], ..m }
   }
@@ -222,8 +227,8 @@ pub fn view(m: Model) -> Node {
   if m.booking.saved { trigger = tr(en, "予約を編集", "Edit booking") }
   let button = iroha.button(iroha.Button { label: trigger, action: "open", .. }).attr("id", "open").attr("aria-haspopup", "dialog")
   let banner = el("div", [
-    el("h1", [text(tr(en, "フォームとダイアログ", "Forms & dialogs"))]),
-    el("p", [text(tr(en, "入力部品の状態を比較し、予約フォームで動作を試せます。", "Compare input states and try the booking form."))]),
+    el("h1", [text(tr(en, "いろはの部品カタログ", "Iroha components"))]),
+    el("p", [text(tr(en, "会議室の予約を例に、入力・表示・ナビゲーション・通知の部品を試せます。", "Try inputs, data display, navigation and feedback in a room booking app."))]),
     button,
   ]).attr("class", "banner")
   let summary = if m.booking.saved {
@@ -233,9 +238,10 @@ pub fn view(m: Model) -> Node {
   let modal = iroha.Dialog { id: "reservation", title, open: m.open, close_label: tr(en, "閉じる", "Close"), close_action: "close", initial_focus: "booking-name" }
   let body = el("main", [
     banner,
-    el("div", [text(summary)]).attr("role", "status"),
+    el("div", [text(summary)]).attr("role", "status").attr("class", "saved"),
     el("h2", [text(tr(en, "入力状態の比較", "Form states"))]),
     el("div", cards).attr("class", "cards"),
+    el("div", gallery.view(m.gallery, en)).attr("class", "gallery"),
     el("h2", [text(tr(en, "サーバーの検証結果", "Server validation"))]),
     server_form(m),
     iroha.dialog(modal, [form(m.draft, en, m.booking.saved)]),

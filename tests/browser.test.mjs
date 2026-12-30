@@ -1,34 +1,6 @@
 import assert from "node:assert/strict";
-import { once } from "node:events";
-import { after, before, test } from "node:test";
-import { chromium } from "playwright";
-import { serve } from "../scripts/serve.mjs";
-
-let browser, server, url;
-before(async () => {
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-  server = serve();
-  await once(server, "listening");
-  url = "http://127.0.0.1:" + server.address().port;
-});
-after(async () => {
-  server?.close();
-  await browser?.close();
-});
-
-async function open(t) {
-  const page = await browser.newPage();
-  const errors = [];
-  page.on("pageerror", e => errors.push(e.message));
-  page.setDefaultTimeout(5000);
-  t.after(async () => {
-    await page.close();
-    assert.deepEqual(errors, []);
-  });
-  await page.goto(url);
-  await page.locator("#open").waitFor();
-  return page;
-}
+import { test } from "node:test";
+import { audit, open } from "./support.mjs";
 
 for (const lang of ["ja", "en"]) {
   test(lang + " keyboard-only validation, submission, editing and Escape", async t => {
@@ -53,11 +25,11 @@ for (const lang of ["ja", "en"]) {
     const room = dialog.getByRole("combobox", { name: en ? "Meeting room" : "会議室" });
     await focus("#booking-name");
     await press("Shift+Tab");
-    await focus(".ir-close");
+    await focus("#reservation .ir-close");
     await press("Shift+Tab");
-    await focus("dialog [type=submit]");
+    await focus("#reservation [type=submit]");
     await press("Tab");
-    await focus(".ir-close");
+    await focus("#reservation .ir-close");
     await press("Tab");
     await page.keyboard.insertText("A");
     await press("Enter");
@@ -81,12 +53,12 @@ for (const lang of ["ja", "en"]) {
     assert.equal(await dialog.getByRole("checkbox", { name: en ? "Send me a reminder" : "リマインダーを受け取る" }).isChecked(), true);
     await press("Tab");
     await press("Tab");
-    await focus("dialog [type=submit]");
+    await focus("#reservation [type=submit]");
     await press("Enter");
-    await page.locator('dialog [aria-busy="true"]:disabled').waitFor();
+    await page.locator('#reservation [aria-busy="true"]:disabled').waitFor();
     await dialog.waitFor({ state: "hidden" });
     await focus("#open");
-    assert.ok((await page.getByRole("status").innerText()).includes(title));
+    assert.ok((await page.locator(".saved").innerText()).includes(title));
     await press("Enter");
     await focus("#booking-name");
     assert.equal(await page.inputValue("#booking-name"), title);
@@ -94,7 +66,7 @@ for (const lang of ["ja", "en"]) {
     await press("Tab");
     await press("Space");
     await press("Escape");
-    await page.locator("dialog").waitFor({ state: "hidden" });
+    await page.locator("#reservation").waitFor({ state: "hidden" });
     await focus("#open");
     await press("Enter");
     assert.equal(await page.isChecked("#booking-reminder"), true);
@@ -118,29 +90,21 @@ test("independent examples, narrow layouts and explicit close", async t => {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   }
   await page.click("#open");
-  await page.click(".ir-close");
+  await page.click("#reservation .ir-close");
   assert.equal(await page.evaluate(() => document.activeElement.id), "open");
   assert.equal(await page.locator("dialog[open]").count(), 0);
 });
 
 test("axe checks for both themes and validation in the modal", async t => {
   const page = await open(t);
-  await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
-  async function audit() {
-    const violations = await page.evaluate(async () => {
-      const report = await window.axe.run();
-      return report.violations.map(v => [v.id, v.nodes.map(n => n.target)]);
-    });
-    assert.deepEqual(violations, []);
-  }
-  await audit();
+  await audit(page);
   await page.click(".theme");
   await page.click('[lang="en"]');
-  await audit();
+  await audit(page);
   await page.click("#open");
   await page.keyboard.press("Enter");
   await page.locator("#booking-name-error").waitFor();
-  await audit();
+  await audit(page);
 });
 
 test("server issues retain inputs, announce all messages and focus the first field", async t => {

@@ -1,0 +1,87 @@
+import miyabi.{Node, el, text}
+import display.{Tone, tone_class}
+
+pub struct Dialog {
+  pub id: String,
+  pub title: String,
+  pub open: Bool,
+  pub close_label: String,
+  pub close_action: String,
+  pub initial_focus: String = "",
+}
+
+pub fn dialog(d: Dialog, children: Array[Node]) -> Node {
+  modal(d, children, "ir-dialog")
+}
+
+/// A dialog attached to the end edge of the screen.
+pub fn drawer(d: Dialog, children: Array[Node]) -> Node {
+  modal(d, children, "ir-dialog ir-drawer")
+}
+
+fn modal(d: Dialog, children: Array[Node], class_name: String) -> Node {
+  let title = el("h2", [text(d.title)]).attr("id", d.id + "-title")
+  let close = el("button", []).attr("class", "ir-close").attr("type", "button").attr("aria-label", d.close_label).on("click", d.close_action)
+  let head = el("div", [title, close]).attr("class", "ir-dialog-head")
+  el("dialog", [head].concat(children)).attr("id", d.id).attr("class", class_name).attr("aria-labelledby", d.id + "-title").attr("data-ir-open", d.open.to_string()).attr("data-ir-focus", d.initial_focus).on("cancel.prevent", d.close_action)
+}
+
+pub struct MenuItem {
+  pub value: String,
+  pub label: String,
+  pub danger: Bool = false,
+  pub disabled: Bool = false,
+}
+
+pub struct Menu {
+  pub id: String,
+  pub label: String,
+  pub action: String,
+  pub small: Bool = false,
+  /// Tells apart menus with the same visible label. Include that label in it.
+  pub accessible_label: String = "",
+}
+
+/// The host keeps the open state. Choosing an item reports its value.
+pub fn menu(m: Menu, items: Array[MenuItem]) -> Node {
+  let list = m.id + "-menu"
+  let mut children: Array[Node] = []
+  for item in items {
+    let base = el("button", [text(item.label)]).attr("type", "button").attr("role", "menuitem").attr("tabindex", "-1").attr("value", item.value).on("click", m.action)
+    let mut node = if item.danger { base.attr("class", "ir-danger") } else { base }
+    if item.disabled { node = node.attr("disabled", "") }
+    children = children.push(node)
+  }
+  let class_name = if m.small { "ir-button ir-secondary ir-small ir-menu-button" } else { "ir-button ir-secondary ir-menu-button" }
+  let base = el("button", [text(m.label)]).attr("type", "button").attr("id", m.id).attr("class", class_name).attr("popovertarget", list).attr("aria-haspopup", "menu").attr("aria-expanded", "false").attr("aria-controls", list)
+  let trigger = if m.accessible_label.is_empty() { base } else { base.attr("aria-label", m.accessible_label) }
+  let panel = el("div", children).attr("id", list).attr("class", "ir-panel").attr("role", "menu").attr("popover", "auto").attr("aria-labelledby", m.id)
+  el("div", [trigger, panel]).attr("class", "ir-menu")
+}
+
+/// Describes a focusable child on hover and focus. Keep essential text visible instead.
+pub fn tooltip(id: String, message: String, child: Node) -> Node {
+  let tip = el("span", [text(message)]).attr("id", id).attr("role", "tooltip")
+  el("span", [child.attr("aria-describedby", id), tip]).attr("class", "ir-tip")
+}
+
+pub struct Toast {
+  pub id: String,
+  pub message: String,
+  pub tone: Tone = Tone.Neutral,
+  /// Milliseconds before the host dismisses the toast. Zero keeps it on screen.
+  pub timeout: Int = 0,
+}
+
+/// Render this region even when it is empty, so that new messages are announced.
+/// Dismissal reports the toast ID, whether by the button or by the timeout.
+pub fn toasts(label: String, close_label: String, close_action: String, items: Array[Toast]) -> Node {
+  let mut children: Array[Node] = []
+  for item in items {
+    let close = el("button", []).attr("class", "ir-close").attr("type", "button").attr("aria-label", close_label).attr("value", item.id).on("click", close_action)
+    let node = el("div", [el("p", [text(item.message)]), close]).attr("class", "ir-toast " + tone_class(item.tone))
+    let timed = if item.timeout > 0 { node.attr("data-ir-timeout", item.timeout.to_string()) } else { node }
+    children = children.push(timed.keyed(item.id))
+  }
+  el("div", children).attr("class", "ir-toasts").attr("role", "region").attr("aria-label", label).attr("aria-live", "polite")
+}

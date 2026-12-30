@@ -1,0 +1,126 @@
+import miyabi.{Node, el, text}
+
+pub struct Tab {
+  pub id: String,
+  pub label: String,
+  pub content: Array[Node],
+}
+
+pub struct Tabs {
+  pub id: String,
+  pub label: String,
+  pub selected: String,
+  pub action: String,
+}
+
+/// Reports the ID of the chosen tab. Unselected panels stay in the page, hidden.
+pub fn tabs(t: Tabs, items: Array[Tab]) -> Node {
+  let mut buttons: Array[Node] = []
+  let mut panels: Array[Node] = []
+  for item in items {
+    let on = item.id == t.selected
+    let tab = t.id + "-tab-" + item.id
+    let panel = t.id + "-panel-" + item.id
+    buttons = buttons.push(el("button", [text(item.label)]).attr("type", "button").attr("role", "tab").attr("id", tab).attr("value", item.id).attr("aria-selected", on.to_string()).attr("aria-controls", panel).attr("tabindex", if on { "0" } else { "-1" }).on("click", t.action))
+    let content = el("div", item.content).attr("role", "tabpanel").attr("id", panel).attr("aria-labelledby", tab).attr("tabindex", "0")
+    panels = panels.push(if on { content } else { content.attr("hidden", "") })
+  }
+  let list = el("div", buttons).attr("class", "ir-tablist").attr("role", "tablist").attr("aria-label", t.label)
+  el("div", [list].concat(panels)).attr("class", "ir-tabs")
+}
+
+pub struct Section {
+  pub title: String,
+  pub content: Array[Node],
+  pub open: Bool = false,
+}
+
+/// The browser keeps the open state after Section.open sets the initial one.
+/// A nonempty group name allows one open section at a time and must be unique on the page.
+pub fn accordion(group: String, sections: Array[Section]) -> Node {
+  let mut items: Array[Node] = []
+  for s in sections {
+    let mut item = el("details", [el("summary", [text(s.title)]), el("div", s.content).attr("class", "ir-accordion-body")])
+    if !group.is_empty() { item = item.attr("name", group) }
+    if s.open { item = item.attr("open", "") }
+    items = items.push(item)
+  }
+  el("div", items).attr("class", "ir-accordion")
+}
+
+fn safe_link(href: String) -> Bool {
+  for prefix in ["/", "#", "?", "./", "../", "https://", "http://"] {
+    if href.starts_with(prefix) {
+      return true
+    }
+  }
+  false
+}
+
+/// Items are pairs of a link and a label. The last item is the current page.
+/// Links other than relative paths starting with /, #, ?, ./ or ../ and HTTP URLs become plain text.
+pub fn breadcrumb(label: String, items: Array[(String, String)]) -> Node {
+  let mut children: Array[Node] = []
+  for (i, (href, name)) in items.iter().enumerate() {
+    let item = if i == items.len() - 1 {
+      el("span", [text(name)]).attr("aria-current", "page")
+    } else if safe_link(href) {
+      el("a", [text(name)]).attr("href", href)
+    } else { el("span", [text(name)]) }
+    children = children.push(el("li", [item]))
+  }
+  el("nav", [el("ol", children)]).attr("class", "ir-breadcrumb").attr("aria-label", label)
+}
+
+pub struct Pagination {
+  pub label: String,
+  pub page: Int,
+  pub pages: Int,
+  pub action: String,
+  pub previous: String,
+  pub next: String,
+}
+
+/// Page numbers around the current page. Zero marks a gap.
+pub fn page_window(page: Int, pages: Int) -> Array[Int] {
+  let mut items: Array[Int] = []
+  let mut last = 0
+  for n in 1..=pages {
+    if n == 1 || n == pages || (n >= page - 1 && n <= page + 1) {
+      // Show a single skipped page instead of a gap of the same width.
+      if n - last == 2 { items = items.push(n - 1) }
+      if n - last > 2 { items = items.push(0) }
+      items = items.push(n)
+      last = n
+    }
+  }
+  items
+}
+
+/// Pages start at 1. Reports the chosen page as a decimal string.
+pub fn pagination(p: Pagination) -> Node {
+  let step = fn(label: String, page: Int) {
+    let node = el("button", [text(label)]).attr("type", "button").attr("value", page.to_string()).on("click", p.action)
+    if page < 1 || page > p.pages { node.attr("disabled", "") } else { node }
+  }
+  let mut items = [step(p.previous, p.page - 1).keyed("previous")]
+  for (i, n) in page_window(p.page, p.pages).iter().enumerate() {
+    if n == 0 {
+      items = items.push(el("span", [text("…")]).attr("aria-hidden", "true").keyed("gap-" + i.to_string()))
+      continue
+    }
+    let node = step(n.to_string(), n).keyed("page-" + n.to_string())
+    items = items.push(if n == p.page { node.attr("aria-current", "page") } else { node })
+  }
+  el("nav", items.push(step(p.next, p.page + 1).keyed("next"))).attr("class", "ir-pagination").attr("aria-label", p.label)
+}
+
+/// Current starts at 0. A value equal to the number of labels completes every step.
+pub fn steps(label: String, current: Int, labels: Array[String]) -> Node {
+  let mut items: Array[Node] = []
+  for (i, name) in labels.iter().enumerate() {
+    let item = el("li", [text(name)])
+    items = items.push(if i < current { item.attr("class", "ir-done") } else if i == current { item.attr("aria-current", "step") } else { item })
+  }
+  el("ol", items).attr("class", "ir-steps").attr("aria-label", label)
+}

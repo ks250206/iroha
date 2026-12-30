@@ -1,0 +1,381 @@
+import miyabi.{Node, el, text}
+import iroha.{Tone, Sort, Field, Button}
+import iroha
+
+pub enum Status { Confirmed, Pending }
+
+pub struct Booking {
+  pub id: String,
+  pub title: String,
+  pub owner: String,
+  pub date: String,
+  pub people: Int,
+  pub status: Status,
+}
+
+pub struct Gallery {
+  pub owner: String = "",
+  pub date: String = "2026-04-08",
+  pub email: String = "",
+  pub note: String = "",
+  pub layout: String = "",
+  pub length: String = "60",
+  pub people: Int = 8,
+  pub budget: String = "5000",
+  pub remind: Bool = true,
+  pub checked: Bool = false,
+  pub bookings: Array[Booking],
+  pub sort: String = "date",
+  pub descending: Bool = false,
+  pub page: Int = 1,
+  pub detail: String = "",
+  pub detail_open: Bool = false,
+  pub tab: String = "overview",
+  pub step: Int = 1,
+  pub notice: Bool = true,
+  pub toasts: Array[(String, String, Tone)] = [],
+  pub serial: Int = 0,
+}
+
+const PER_PAGE: Int = 4
+
+fn booking(id: String, title: String, owner: String, date: String, people: Int, status: Status) -> Booking {
+  Booking { id, title, owner, date, people, status }
+}
+
+fn samples() -> Array[Booking] {
+  [
+    booking("b1", "Design Review", "佐藤 葵", "2026-04-02", 6, Status.Confirmed),
+    booking("b2", "採用面接", "Mina Park", "2026-04-03", 3, Status.Pending),
+    booking("b3", "Sprint Planning", "Alex Chen", "2026-04-06", 12, Status.Confirmed),
+    booking("b4", "定例ミーティング", "高橋 蓮", "2026-04-07", 8, Status.Confirmed),
+    booking("b5", "Customer Interview", "佐藤 葵", "2026-04-08", 4, Status.Pending),
+    booking("b6", "予算会議", "Alex Chen", "2026-04-09", 5, Status.Confirmed),
+    booking("b7", "Workshop", "Mina Park", "2026-04-10", 20, Status.Pending),
+    booking("b8", "振り返り", "高橋 蓮", "2026-04-13", 9, Status.Confirmed),
+    booking("b9", "Launch Check", "佐藤 葵", "2026-04-14", 7, Status.Confirmed),
+  ]
+}
+
+pub fn initial() -> Gallery {
+  Gallery { bookings: samples(), .. }
+}
+
+fn tr(en: Bool, ja: String, english: String) -> String {
+  if en { english } else { ja }
+}
+
+fn pages(g: Gallery) -> Int {
+  let count = (g.bookings.len() + PER_PAGE - 1) / PER_PAGE
+  if count < 1 { 1 } else { count }
+}
+
+fn notify(g: Gallery, kind: String, tone: Tone) -> Gallery {
+  let serial = g.serial + 1
+  Gallery { serial, toasts: g.toasts.push(("toast-" + serial.to_string(), kind, tone)), ..g }
+}
+
+pub fn valid(g: Gallery) -> Bool {
+  !g.owner.is_empty() && !g.layout.is_empty()
+}
+
+pub fn update(g: Gallery, action: String, value: String) -> Gallery {
+  match action {
+    "owner" => Gallery { owner: value, ..g },
+    "date" => Gallery { date: value, ..g },
+    "email" => Gallery { email: value, ..g },
+    "note" => Gallery { note: value, ..g },
+    "layout" => Gallery { layout: value, ..g },
+    "length" => Gallery { length: value, ..g },
+    "people" => Gallery { people: value.to_int().unwrap_or(g.people), ..g },
+    "budget" => Gallery { budget: value, ..g },
+    "remind" => Gallery { remind: value == "true", ..g },
+    "check" => {
+      let next = Gallery { checked: true, ..g }
+      if valid(g) { notify(next, "valid", Tone.Success) } else { next }
+    },
+    "sort" => Gallery { sort: value, descending: g.sort == value && !g.descending, page: 1, ..g },
+    "page" => Gallery { page: value.to_int().unwrap_or(1), ..g },
+    "tab" => Gallery { tab: value, ..g },
+    "step" => Gallery { step: value.to_int().unwrap_or(0), ..g },
+    "notice" => Gallery { notice: value == "show", ..g },
+    "restore" => Gallery { bookings: samples(), page: 1, ..g },
+    "toast" => notify(g, value, if value == "failed" { Tone.Danger } else { Tone.Success }),
+    "dismiss" => Gallery { toasts: g.toasts.iter().filter(fn(t: (String, String, Tone)) { t.0 != value }).collect(), ..g },
+    "close" => Gallery { detail_open: false, ..g },
+    "row" => row_action(g, value),
+    "reassign" => {
+      let mut bookings: Array[Booking] = []
+      for b in g.bookings {
+        bookings = bookings.push(if b.id == g.detail { Booking { owner: value, ..b } } else { b })
+      }
+      Gallery { bookings, ..g }
+    },
+    _ => g,
+  }
+}
+
+/// Menu values combine the command and the booking ID.
+fn row_action(g: Gallery, value: String) -> Gallery {
+  let parts = value.split(":")
+  let id = parts.get(1).unwrap_or("")
+  match parts[0] {
+    "detail" => Gallery { detail: id, detail_open: true, ..g },
+    "confirm" => {
+      let mut bookings: Array[Booking] = []
+      for b in g.bookings {
+        bookings = bookings.push(if b.id == id { Booking { status: Status.Confirmed, ..b } } else { b })
+      }
+      notify(Gallery { bookings, ..g }, "confirmed", Tone.Success)
+    },
+    "cancel" => {
+      let bookings: Array[Booking] = g.bookings.iter().filter(fn(b: Booking) { b.id != id }).collect()
+      let next = Gallery { bookings, ..g }
+      let last = pages(next)
+      notify(Gallery { page: if g.page > last { last } else { g.page }, ..next }, "cancelled", Tone.Neutral)
+    },
+    _ => g,
+  }
+}
+
+pub fn sorted(g: Gallery) -> Array[Booking] {
+  let rows = match g.sort {
+    "people" => g.bookings.sort_by_key(fn(b: Booking) { b.people }),
+    "title" => g.bookings.sort_by_key(fn(b: Booking) { b.title }),
+    _ => g.bookings.sort_by_key(fn(b: Booking) { b.date }),
+  }
+  if g.descending { rows.reverse() } else { rows }
+}
+
+fn owners() -> Array[(String, String)] {
+  [
+    ("aoi", "佐藤 葵 (Aoi Sato)"),
+    ("ren", "高橋 蓮 (Ren Takahashi)"),
+    ("mina", "Mina Park"),
+    ("alex", "Alex Chen"),
+    ("yui", "田中 結衣 (Yui Tanaka)"),
+    ("sora", "伊藤 空 (Sora Ito)"),
+    ("noah", "Noah Martin"),
+  ]
+}
+
+fn inputs(g: Gallery, en: Bool) -> Node {
+  let required = g.checked
+  let owner = Field { id: "g-owner", label: tr(en, "主催者", "Organizer"), action: "g:owner", required: true, hint: tr(en, "名前の一部で絞り込めます", "Type part of a name to filter"), error: if required && g.owner.is_empty() { tr(en, "候補から選択してください", "Choose a person") } else { "" }, .. }
+  let layout = Field { id: "g-layout", label: tr(en, "机の配置", "Layout"), action: "g:layout", required: true, error: if required && g.layout.is_empty() { tr(en, "配置を選択してください", "Choose a layout") } else { "" }, .. }
+  let layouts = [("board", tr(en, "会議", "Board")), ("school", tr(en, "スクール", "Classroom")), ("theater", tr(en, "シアター", "Theater"))]
+  let lengths = [("30", tr(en, "30分", "30 min")), ("60", tr(en, "60分", "60 min")), ("90", tr(en, "90分", "90 min"))]
+  let words = iroha.card(iroha.Card { title: tr(en, "検索・日付・文章", "Search, dates and text"), .. }, [
+    iroha.combobox(owner, g.owner, owners(), tr(en, "名前で検索", "Search by name"), tr(en, "該当する人がいません", "No one matches")),
+    iroha.input_field(Field { id: "g-date", label: tr(en, "利用日", "Date"), action: "g:date", .. }, iroha.InputKind.Date, g.date, ""),
+    iroha.input_field(Field { id: "g-email", label: tr(en, "連絡先メール", "Contact email"), action: "g:email", autocomplete: "email", .. }, iroha.InputKind.Email, g.email, "name@example.com"),
+    iroha.text_area(Field { id: "g-note", label: tr(en, "備考", "Notes"), action: "g:note", .. }, g.note, tr(en, "例）プロジェクターを使います", "e.g. We need a projector"), 3),
+  ])
+  let choices = iroha.card(iroha.Card { title: tr(en, "選択と数値", "Choices and numbers"), .. }, [
+    iroha.radio_group(layout, g.layout, layouts),
+    iroha.segmented(Field { id: "g-length", label: tr(en, "利用時間", "Duration"), action: "g:length", .. }, g.length, lengths),
+    iroha.slider(Field { id: "g-people", label: tr(en, "人数", "People"), action: "g:people", .. }, g.people, iroha.Bounds { min: 1, max: 120, unit: tr(en, "人", ""), .. }),
+    iroha.number_field(Field { id: "g-budget", label: tr(en, "予算", "Budget"), action: "g:budget", .. }, g.budget, iroha.Bounds { min: 0, max: 100000, step: 500, unit: tr(en, "円", "JPY") }),
+    iroha.switch(Field { id: "g-remind", label: tr(en, "開始前に通知する", "Notify me before it starts"), action: "g:remind", .. }, g.remind),
+  ])
+  let submit = iroha.button(Button { label: tr(en, "入力を確認", "Check entries"), submit: true, .. })
+  el("form", [el("div", [words, choices]).attr("class", "pair"), el("div", [submit])]).attr("id", "g-form").attr("novalidate", "").on("submit.prevent", "g:check")
+}
+
+fn status_badge(status: Status, en: Bool) -> Node {
+  match status {
+    Status.Confirmed => iroha.badge(tr(en, "確定", "Confirmed"), Tone.Success),
+    Status.Pending => iroha.badge(tr(en, "承認待ち", "Pending"), Tone.Warning),
+  }
+}
+
+fn row(b: Booking, en: Bool) -> (String, Array[Node]) {
+  let confirmed = match b.status {
+    Status.Confirmed => true,
+    Status.Pending => false,
+  }
+  let items = [
+    iroha.MenuItem { value: "detail:" + b.id, label: tr(en, "詳細を見る", "View details"), .. },
+    iroha.MenuItem { value: "confirm:" + b.id, label: tr(en, "確定する", "Confirm"), disabled: confirmed, .. },
+    iroha.MenuItem { value: "cancel:" + b.id, label: tr(en, "予約を取り消す", "Cancel booking"), danger: true, .. },
+  ]
+  (b.id, [
+    text(b.title),
+    el("span", [iroha.avatar(b.owner), text(b.owner)]).attr("class", "person"),
+    text(b.date),
+    text(b.people.to_string()),
+    status_badge(b.status, en),
+    iroha.menu(iroha.Menu { id: "g-menu-" + b.id, label: tr(en, "操作", "Actions"), action: "g:row", small: true, accessible_label: b.title + tr(en, "の操作", ": actions") }, items),
+  ])
+}
+
+fn column(g: Gallery, id: String, label: String, numeric: Bool) -> iroha.Column {
+  let sort = if g.sort != id { Sort.Unsorted } else if g.descending { Sort.Descending } else { Sort.Ascending }
+  iroha.Column { id, label, numeric, sortable: true, sort }
+}
+
+fn data(g: Gallery, en: Bool) -> Node {
+  let mut people = 0
+  let mut pending = 0
+  for b in g.bookings {
+    people += b.people
+    match b.status {
+      Status.Pending => { pending += 1 },
+      Status.Confirmed => {},
+    }
+  }
+  let stats = el("div", [
+    iroha.stat(tr(en, "予約", "Bookings"), g.bookings.len().to_string(), tr(en, "4月の見本データ", "Sample data for April"), Tone.Neutral),
+    iroha.stat(tr(en, "参加者の合計", "Total people"), people.to_string(), "", Tone.Neutral),
+    iroha.stat(tr(en, "承認待ち", "Pending"), pending.to_string(), if pending > 0 { tr(en, "確認が必要です", "Needs attention") } else { "" }, Tone.Warning),
+  ]).attr("class", "stats")
+  let heading = iroha.Card { title: tr(en, "予約の管理", "Manage bookings"), description: tr(en, "見出しで並べ替え、「操作」から詳細を開けます。", "Sort by a heading, or open details from Actions."), .. }
+  if g.bookings.is_empty() {
+    let restore = iroha.button(Button { label: tr(en, "見本を元に戻す", "Restore samples"), action: "g:restore", .. })
+    return iroha.card(heading, [stats, iroha.empty_state(tr(en, "予約はありません", "No bookings"), tr(en, "すべての予約を取り消しました。", "You cancelled every booking."), [restore])])
+  }
+  let mut rows: Array[(String, Array[Node])] = []
+  for (i, b) in sorted(g).iter().enumerate() {
+    if i / PER_PAGE == g.page - 1 { rows = rows.push(row(b, en)) }
+  }
+  let plain = fn(id: String, label: String) { iroha.Column { id, label, .. } }
+  let table = iroha.table(iroha.Table {
+    caption: tr(en, "予約一覧", "Bookings"),
+    sort_action: "g:sort",
+    columns: [
+      column(g, "title", tr(en, "予約名", "Name"), false),
+      plain("owner", tr(en, "主催者", "Organizer")),
+      column(g, "date", tr(en, "日付", "Date"), false),
+      column(g, "people", tr(en, "人数", "People"), true),
+      plain("status", tr(en, "状態", "Status")),
+      plain("menu", tr(en, "操作", "Actions")),
+    ],
+  }, rows)
+  let pager = iroha.pagination(iroha.Pagination { label: tr(en, "予約一覧のページ", "Booking pages"), page: g.page, pages: pages(g), action: "g:page", previous: tr(en, "前へ", "Previous"), next: tr(en, "次へ", "Next") })
+  iroha.card(heading, [stats, table.attr("id", "g-table"), pager])
+}
+
+fn paragraph(value: String) -> Node { el("p", [text(value)]) }
+
+fn navigation(g: Gallery, en: Bool) -> Node {
+  let tab = fn(id: String, label: String, body: String) { iroha.Tab { id, label, content: [paragraph(body)] } }
+  let tabs = iroha.tabs(iroha.Tabs { id: "g-tabs", label: tr(en, "桜の間の情報", "About Sakura"), selected: g.tab, action: "g:tab" }, [
+    tab("overview", tr(en, "概要", "Overview"), tr(en, "12人まで利用できる、窓のある会議室です。", "A room with windows for up to 12 people.")),
+    tab("equipment", tr(en, "設備", "Equipment"), tr(en, "モニター、ホワイトボード、会議用マイクがあります。", "Includes a display, a whiteboard and a conference microphone.")),
+    tab("access", tr(en, "場所", "Location"), tr(en, "3階のエレベーターを降りて右側です。", "On the 3rd floor, to the right of the elevator.")),
+  ])
+  let crumbs = iroha.breadcrumb(tr(en, "現在位置", "Breadcrumb"), [("#top", tr(en, "ホーム", "Home")), ("#rooms", tr(en, "会議室", "Rooms")), ("", tr(en, "桜の間", "Sakura"))])
+  let section = fn(title: String, body: String, open: Bool) { iroha.Section { title, content: [paragraph(body)], open } }
+  let questions = iroha.accordion("g-faq", [
+    section(tr(en, "予約はいつまで変更できますか？", "Until when can I change a booking?"), tr(en, "開始時刻まで変更できます。", "You can change it until it starts."), true),
+    section(tr(en, "延長できますか？", "Can I extend a booking?"), tr(en, "次の予約がなければ、30分ずつ延長できます。", "Yes, by 30 minutes at a time if the room is free."), false),
+    section(tr(en, "社外の人も参加できますか？", "Can guests from outside join?"), tr(en, "受付で入館証を受け取ってください。", "Yes. They can collect a pass at reception."), false),
+  ])
+  let names = if en { ["Room", "Details", "Confirm"] } else { ["会議室", "詳細", "確認"] }
+  let move_to = fn(label: String, to: Int, back: Bool) {
+    iroha.button(Button { label, action: "g:step", small: true, secondary: back, disabled: to < 0 || to > 3, .. }).attr("value", to.to_string())
+  }
+  let progress = el("div", [
+    iroha.steps(tr(en, "予約の手順", "Booking steps"), g.step, names),
+    el("div", [move_to(tr(en, "戻る", "Back"), g.step - 1, true), move_to(tr(en, "進む", "Next"), g.step + 1, false)]).attr("class", "row"),
+  ]).attr("class", "stack")
+  el("div", [
+    iroha.card(iroha.Card { title: tr(en, "パンくずとタブ", "Breadcrumb and tabs"), .. }, [crumbs, tabs]),
+    iroha.card(iroha.Card { title: tr(en, "手順", "Steps"), .. }, [progress]),
+    iroha.card(iroha.Card { title: tr(en, "アコーディオン", "Accordion"), .. }, [questions]).attr("id", "g-accordion"),
+  ]).attr("class", "pair")
+}
+
+fn feedback(g: Gallery, en: Bool) -> Node {
+  let alert = fn(title: String, message: String, tone: Tone) { iroha.alert(iroha.Alert { title, message, tone, .. }) }
+  let notice = iroha.alert(iroha.Alert { title: tr(en, "新しい会議室が増えました", "A new room is available"), message: tr(en, "4階の「梅の間」を予約できます。", "You can now book Ume on the 4th floor."), close_action: "g:notice", close_label: tr(en, "お知らせを閉じる", "Dismiss notice"), .. })
+  let show = iroha.button(Button { label: tr(en, "お知らせを再表示", "Show notice again"), action: "g:notice", quiet: true, small: true, .. }).attr("value", "show")
+  let alerts = [if g.notice { notice } else { show }].concat([
+    alert(tr(en, "予約を保存しました", "Booking saved"), "", Tone.Success),
+    alert(tr(en, "まもなく終了します", "Ending soon"), tr(en, "残り5分です。", "5 minutes left."), Tone.Warning),
+    alert(tr(en, "接続できません", "Cannot connect"), tr(en, "時間をおいて再試行してください。", "Try again in a moment."), Tone.Danger),
+  ])
+  let sample = fn(label: String, value: String) { iroha.button(Button { label, action: "g:toast", secondary: true, .. }).attr("value", value) }
+  let state = iroha.card(iroha.Card { title: tr(en, "進捗と読み込み", "Progress and loading"), .. }, [
+    iroha.progress(tr(en, "今月の利用枠", "Monthly quota"), g.bookings.len() * 5, 60),
+    iroha.spinner(tr(en, "空き状況を確認しています", "Checking availability")),
+    iroha.skeleton(3),
+    el("div", [sample(tr(en, "成功トースト", "Success toast"), "saved"), sample(tr(en, "失敗トースト", "Error toast"), "failed")]).attr("class", "row"),
+  ])
+  let help = iroha.button(Button { label: tr(en, "取り消し期限", "Cancellation"), quiet: true, .. })
+  let buttons = iroha.card(iroha.Card { title: tr(en, "ボタン・バッジ・補足", "Buttons, badges and hints"), .. }, [
+    el("div", [
+      iroha.button(Button { label: tr(en, "主要", "Primary"), .. }),
+      iroha.button(Button { label: tr(en, "副次", "Secondary"), secondary: true, .. }),
+      iroha.button(Button { label: tr(en, "控えめ", "Quiet"), quiet: true, .. }),
+      iroha.button(Button { label: tr(en, "削除", "Delete"), danger: true, .. }),
+      iroha.button(Button { label: tr(en, "小", "Small"), small: true, .. }),
+    ]).attr("class", "row"),
+    el("div", [
+      iroha.badge(tr(en, "下書き", "Draft"), Tone.Neutral),
+      iroha.badge(tr(en, "新着", "New"), Tone.Accent),
+      iroha.badge(tr(en, "完了", "Done"), Tone.Success),
+      iroha.badge(tr(en, "注意", "Warning"), Tone.Warning),
+      iroha.badge(tr(en, "期限切れ", "Overdue"), Tone.Danger),
+    ]).attr("class", "row"),
+    el("div", [iroha.tooltip("g-tip", tr(en, "開始の1時間前まで無料です", "Free until 1 hour before the start"), help)]),
+  ])
+  el("div", [
+    iroha.card(iroha.Card { title: tr(en, "アラート", "Alerts"), .. }, alerts),
+    el("div", [state, buttons]).attr("class", "stack"),
+  ]).attr("class", "pair")
+}
+
+fn toast_message(kind: String, en: Bool) -> String {
+  match kind {
+    "valid" => tr(en, "入力内容に問題はありません", "Everything looks good"),
+    "saved" => tr(en, "変更を保存しました", "Changes saved"),
+    "failed" => tr(en, "保存できませんでした", "Could not save"),
+    "confirmed" => tr(en, "予約を確定しました", "Booking confirmed"),
+    _ => tr(en, "予約を取り消しました", "Booking cancelled"),
+  }
+}
+
+fn detail(g: Gallery, en: Bool) -> Node {
+  let people = [("佐藤 葵", "佐藤 葵"), ("高橋 蓮", "高橋 蓮"), ("Mina Park", "Mina Park"), ("Alex Chen", "Alex Chen")]
+  let mut title = tr(en, "予約の詳細", "Booking details")
+  let mut body: Array[Node] = []
+  for b in g.bookings {
+    if b.id != g.detail { continue }
+    title = b.title
+    body = [
+      el("p", [iroha.avatar(b.owner), text(b.owner)]).attr("class", "person"),
+      paragraph(tr(en, "日付：", "Date: ") + b.date),
+      paragraph(tr(en, "人数：", "People: ") + b.people.to_string()),
+      el("div", [status_badge(b.status, en)]),
+      iroha.combobox(Field { id: "g-reassign", label: tr(en, "主催者を変更", "Change organizer"), action: "g:reassign", .. }, b.owner, people, tr(en, "名前で検索", "Search by name"), tr(en, "該当する人がいません", "No one matches")),
+    ]
+  }
+  let d = iroha.Dialog { id: "g-detail", title, open: g.detail_open, close_label: tr(en, "閉じる", "Close"), close_action: "g:close", .. }
+  iroha.drawer(d, [el("div", body).attr("class", "stack")])
+}
+
+pub fn view(g: Gallery, en: Bool) -> Array[Node] {
+  let title = fn(ja: String, english: String) { el("h2", [text(tr(en, ja, english))]) }
+  let mut items: Array[iroha.Toast] = []
+  for (id, kind, tone) in g.toasts {
+    // Keep failures on screen until someone closes them.
+    let timeout = match tone {
+      Tone.Danger => 0,
+      _ => 5000,
+    }
+    items = items.push(iroha.Toast { id, message: toast_message(kind, en), tone, timeout })
+  }
+  [
+    title("入力部品", "Inputs"),
+    inputs(g, en),
+    title("データ表示", "Data display"),
+    data(g, en),
+    title("ナビゲーション", "Navigation"),
+    navigation(g, en),
+    title("通知と状態", "Feedback"),
+    feedback(g, en),
+    detail(g, en),
+    iroha.toasts(tr(en, "通知", "Notifications"), tr(en, "通知を閉じる", "Dismiss"), "g:dismiss", items),
+  ]
+}

@@ -4,7 +4,17 @@
 
 ## 未リリース
 
-最初のリリース 0.1.0 に含める変更です。
+### 追加
+
+- 入力部品 `input_field`、`text_area`、`number_field`、`slider`、`combobox`、`radio_group`、`segmented`、`switch`
+- データ表示 `card`、`table`、`stat`、`badge`、`avatar`、`progress`、`spinner`、`skeleton`、`empty_state`
+- ナビゲーション `tabs`、`accordion`、`breadcrumb`、`pagination`、`steps`
+- 通知と重ね表示 `alert`、`toasts`、`menu`、`tooltip`、`drawer`
+- `Button` の `danger`、`quiet`、`small` と、`Field` の `autocomplete`
+- 最初の不正な項目へフォーカスを移す host の `focusInvalid`
+- カタログに、並べ替え・ページ送り・行メニューのある予約一覧と全部品の例
+
+## 0.1.0
 
 ### 追加
 

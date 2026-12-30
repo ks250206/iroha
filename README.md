@@ -1,10 +1,12 @@
 # Iroha（いろは）
 
-[Shiki](https://github.com/ks250206/shiki-lang) Edition 2026 と [Miyabi](https://github.com/ks250206/miyabi) で使えるフォーム部品とダイアログです。ライト・ダークのテーマと、日英を切り替えられる予約フォームのカタログを同梱しています。
+[Shiki](https://github.com/ks250206/shiki-lang) Edition 2026 と [Miyabi](https://github.com/ks250206/miyabi) で使える UI 部品集です。入力、データ表示、ナビゲーション、通知の部品と、ライト・ダークのテーマを備えています。会議室の予約を例に全部品を操作できる、日英対応のカタログも同梱しています。
 
 ![日本語のライトテーマで通常・無効・送信中・エラーを比較](docs/catalog.png)
 
-[英語のダークテーマ](docs/dark.png) · [スマートフォンのダイアログ](docs/dialog.png) · [カタログの Shiki コード](examples/catalog/src/lib.shiki)
+![入力部品と、並べ替え・行メニューのある予約一覧](docs/components.png)
+
+[英語のダークテーマ](docs/dark.png) · [スマートフォンのダイアログ](docs/dialog.png) · カタログの Shiki コード（[予約フォーム](examples/catalog/src/lib.shiki)・[部品一覧](examples/catalog/src/gallery.shiki)）
 
 ## カタログを試す
 
@@ -23,6 +25,8 @@ npm start
 2. 空のまま Enter を押すと [kensa](https://github.com/ks250206/kensa) の検証結果が項目別に表示されます。予約名に「朝会」と入力し、Tab で会議室へ移って矢印キーで選択します。
 3. Space でリマインダーを切り替え、Tab で「予約する」へ進んで Enter を押します。保存後、元のボタンから予約を編集できます。
 4. 編集途中に Esc を押すと変更を破棄し、元のボタンに戻ります。ヘッダーの EN と月のボタンで言語とテーマを切り替えられます。
+
+「データ表示」では予約の並べ替え、ページ送り、確定、取り消しを試せます。行の「操作」から詳細のドロワーを開けます。
 
 カタログでは送信待ちをタイマーで再現します。予約はページ内にだけ保持し、再読み込みでリセットします。「無効」と「送信中」のカードは状態を比較するための固定例です。
 
@@ -58,7 +62,7 @@ cp ../iroha/dist/host/*.mjs public/host/
 cp ../iroha/styles/iroha.css public/
 ```
 
-次の内容を `public/index.html` に保存し、`public/` を HTTP で配信します。Iroha の `mount` が Miyabi のマウントと、描画後のチェック状態・フォーカスの同期を担当します。
+次の内容を `public/index.html` に保存し、`public/` を HTTP で配信します。Iroha の `mount` が Miyabi のマウントと、描画後のチェック状態・フォーカスの同期、タブやメニューのキーボード操作を担当します。
 
 ```html
 <!doctype html>
@@ -83,16 +87,63 @@ cp ../iroha/styles/iroha.css public/
 
 ## 部品とテーマ
 
+### 入力
+
 | Shiki API | 動作 |
 | --- | --- |
-| `button(Button)` | 既定は通常ボタン。フォーム送信には `submit: true`、送信中は `busy: true` で二重操作を防ぎます。 |
+| `button(Button)` | 既定は通常ボタン。フォーム送信には `submit: true`、送信中は `busy: true` で二重操作を防ぎます。見た目は `secondary`、`quiet`、`danger`、`small` で変えます。 |
 | `text_field(Field, value, placeholder)` | 入力のたびに文字列を渡します。 |
+| `input_field(Field, InputKind, value, placeholder)` | メール、パスワード、検索、電話番号、URL、日付、時刻の標準入力欄です。 |
+| `text_area(Field, value, placeholder, rows)` | 複数行の文字列を渡します。 |
+| `number_field(Field, value, Bounds)` | 入力途中の空欄も扱えるよう、値は文字列です。範囲の検証はアプリで行います。 |
+| `slider(Field, value, Bounds)` | 動かすたびに整数を文字列で渡します。`Bounds.unit` を値の後ろに表示します。 |
 | `select(Field, value, options)` | 選択肢は値と表示名のペアの配列です。変更時に値を渡します。 |
+| `combobox(Field, value, options, placeholder, empty)` | 文字で絞り込める選択欄です。候補を選んだときだけ値を渡し、選ばずに離れると元の表示に戻します。候補がない場合は `empty` を表示します。 |
+| `radio_group(Field, value, options)` / `segmented(...)` | 1つを選びます。`segmented` は短い選択肢を横一列に並べます。 |
+| `switch(Field, checked)` | すぐに反映される設定に使います。渡す値は `checkbox` と同じです。 |
 | `checkbox(Field, checked)` | 表示は Bool で制御し、変更時は文字列 `"true"` または `"false"` を渡します。 |
 | `field_error(id, message)` | エラーを `role="alert"` で表示します。各入力部品は `Field.error` から自動で呼び出します。 |
+
+### データ表示
+
+| Shiki API | 動作 |
+| --- | --- |
+| `card(Card, children)` | 見出しと説明の付いた枠です。見出しの階層は `level` で指定します。 |
+| `table(Table, rows)` | 行はキーとセルの組です。並べ替え可能な列は、見出しを押すと列の ID を渡します。並べ替えはアプリで行い、`Column.sort` に向きを設定します。 |
+| `stat(label, value, note, Tone)` | 数値を大きく表示します。 |
+| `badge(label, Tone)` / `avatar(name)` | 状態の短いラベルと、名前の頭文字です。 |
+| `progress(label, value, max)` / `spinner(label)` / `skeleton(lines)` | 進み具合と読み込み中の表示です。 |
+| `empty_state(title, message, actions)` | データがないときの案内です。 |
+
+### ナビゲーション
+
+| Shiki API | 動作 |
+| --- | --- |
+| `tabs(Tabs, items)` | 左右の矢印、Home、End で切り替え、タブの ID を渡します。 |
+| `accordion(group, sections)` | 開閉はブラウザが保持します。`group` を指定すると、開くのは1つだけになります。 |
+| `breadcrumb(label, items)` | リンクと表示名の組を並べます。最後の項目が現在のページです。`javascript:` などのリンクは文字だけを表示します。 |
+| `pagination(Pagination)` | ページ番号を文字列で渡します。離れたページは「…」に省略します。 |
+| `steps(label, current, labels)` | 手順の進み具合です。`current` は 0 から数えます。 |
+
+### 通知と重ね表示
+
+| Shiki API | 動作 |
+| --- | --- |
+| `alert(Alert)` | ページ内のお知らせです。`Tone.Danger` は読み上げに割り込みます。 |
+| `toasts(label, close_label, close_action, items)` | 画面の隅に通知を重ねます。閉じるボタンか `timeout` ミリ秒の経過で通知の ID を渡すので、アプリが配列から除きます。操作中の通知は時間が過ぎても残します。 |
+| `menu(Menu, items)` | 上下の矢印、Home、End、Esc で操作し、選んだ項目の値を渡します。 |
+| `tooltip(id, message, child)` | ホバーとフォーカスで補足を表示します。Esc で隠せます。 |
+| `drawer(Dialog, children)` | 画面の端に開くダイアログです。使い方は `dialog` と同じです。 |
 | `dialog(Dialog, children)` | ネイティブのモーダルを開き、Tab と Shift+Tab を内部で循環させます。Esc と閉じるボタンは `close_action` を通知します。 |
 
-- `Field.id` はページ内で一意にします。ラベルは `for`、説明とエラーは `aria-describedby` で関連付けます。ID の末尾に `-hint` と `-error` を付けた名前は部品が使います。
+### 使い方の注意
+
+- `toasts` は通知がないときも同じ位置に描画します。後から領域ごと追加すると、最初の通知が読み上げられないことがあります。モーダルを開いている間は、通知はその背後に表示されます。
+- 複数の `menu` が同じ表示名を持つ場合は、`accessible_label` に「朝会の操作」のような区別できる名前を指定します。
+- `focusInvalid(form)` を `host/iroha.mjs` から取り込むと、最初の不正な項目へフォーカスを移せます。`radio_group` では中のラジオボタンに移ります。
+- `menu` と `combobox` は [Popover API](https://developer.mozilla.org/docs/Web/API/Popover_API) を使います。対応していないブラウザでは開けません。
+- `text_area`、`combobox`、`progress`、`table`、`breadcrumb`、`menu` は、固定している Miyabi の `render_html` が対応していない要素や属性を使うため、サーバー側の HTML 生成には使えません。ブラウザでの表示には影響しません。
+- `Field.id` はページ内で一意にします。ラベルは `for`、説明とエラーは `aria-describedby` で関連付けます。ID の末尾に `-hint`、`-error`、`-list`、`-option-番号`、`-番号` を付けた名前は部品が使います。`Menu.id` では `-menu`、`Tabs.id` では `-tab-` と `-panel-` に続く名前も同様です。
 - ダイアログは開閉を通じて同じ位置に置き、`Dialog.open` を状態で制御します。`initial_focus` に内部要素の ID を指定し、`close_action` を受けたら `open` を false に戻します。フォーカスの復帰先は開く前の要素です。画面の破棄時には `destroy()` を呼びます。
 - [styles/iroha.css](styles/iroha.css) の `.iroha` に `data-theme="dark"` を指定するとダークテーマになります。`--ir-accent`、`--ir-space-2`、`--ir-font`、`--ir-outline` などを上書きして配色・余白・文字・フォーカス表示を変更できます。
 
