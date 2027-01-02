@@ -5,4 +5,4 @@ edition = "2026"
 license = "MIT"
 
 [dependencies]
-miyabi = { git = "https://github.com/ks250206/miyabi.git", rev = "851ef7d21de4f866ae5eb5a372430c74391370c4" }
+miyabi = { git = "https://github.com/ks250206/miyabi.git", rev = "05cdf5483d7b373087dc04a4ba213b88171440c4" }

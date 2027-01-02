@@ -12,7 +12,7 @@
 
 ## カタログを試す
 
-[Shiki CLI 0.14.1](https://github.com/ks250206/shiki-lang/releases/tag/v0.14.1)、Node.js 24、Git、Bash で動作確認しています。開発・ビルドとも Python は不要です。
+[Shiki CLI 0.15.2](https://github.com/ks250206/shiki-lang/releases/tag/v0.15.2)、Node.js 24、Git、Bash で動作確認しています。開発・ビルドとも Python は不要です。
 
 ```sh
 git clone https://github.com/ks250206/iroha.git

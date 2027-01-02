@@ -5,7 +5,7 @@ description: Iroha を取得し、予約名を入力する画面をブラウザ�
 
 予約名の入力欄を 1 つ表示するまでの手順です。
 
-[Shiki CLI 0.14.1](https://github.com/ks250206/shiki-lang/releases/tag/v0.14.1)、Node.js 24、Git、Bash を使います。
+[Shiki CLI 0.15.2](https://github.com/ks250206/shiki-lang/releases/tag/v0.15.2)、Node.js 24、Git、Bash を使います。
 
 :::note
 このガイドは `main` ブランチの内容です。v0.1.0 に含まれるのは、ボタン、1 行の入力欄、選択、チェックボックス、ダイアログだけです。
@@ -34,7 +34,7 @@ version = "0.1.0"
 edition = "2026"
 TOML
 echo '// 画面の定義' > src/lib.shiki
-shiki add miyabi --git https://github.com/ks250206/miyabi.git --rev 851ef7d21de4f866ae5eb5a372430c74391370c4
+shiki add miyabi --git https://github.com/ks250206/miyabi.git --rev 05cdf5483d7b373087dc04a4ba213b88171440c4
 shiki add iroha --path ../iroha
 ```
 
