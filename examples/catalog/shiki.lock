@@ -6,7 +6,7 @@
       "name": "catalog",
       "version": "0.1.0",
       "source": "root",
-      "sha256": "9ceabc2105fb4c7493f2db0573c36a36c016871dd8dad24f1cffc2fad5dd11de",
+      "sha256": "6f40b8aa95d2acfc6863339526c7e4293b09649ab168ae568bb6211b562494d7",
       "license": null,
       "effects": [],
       "dependencies": {
@@ -41,9 +41,9 @@
       "name": "kensa",
       "version": "0.1.0",
       "source": "git",
-      "sha256": "d9097367ab10ad036ea8d8cf569c2051d4125d0638658c6005d673eac051a60b",
+      "sha256": "a595458dec0dc2245471f8deb0a81302e42252669955b8aa7471cf13a078268e",
       "git": "https://github.com/ks250206/kensa.git",
-      "rev": "99517c07466c5a86275b07c2f0e6bc9316f0b5d6",
+      "rev": "88fca21072e3f5e7cae73b3e76b84921fc6dabcd",
       "license": "MIT",
       "effects": [],
       "dependencies": {}
